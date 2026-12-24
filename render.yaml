@@ -1,0 +1,64 @@
+# Render blueprint. In Render: New → Blueprint → point at this repository.
+#
+# Free tier reality: the service sleeps after 15 minutes idle and takes
+# 40-60s to wake, and its disk is wiped on every restart. Both are handled
+# in DEPLOY-FREE.md. This is a staging-and-review setup, not a final home.
+
+services:
+  - type: web
+    name: pishon-api
+    runtime: docker
+    plan: free
+    region: singapore          # closest Render region to Tamil Nadu
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    autoDeploy: true
+
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+
+      # --- Database: paste the Neon connection details in the dashboard ---
+      - key: DB_URL
+        sync: false            # jdbc:postgresql://HOST/DB?sslmode=require
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+
+      # --- Security: Render generates a long random value for this ---
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_OWNER_EMAIL
+        sync: false
+      # ADMIN_OWNER_PASSWORD is deliberately absent. Leaving it unset makes the
+      # first-run password random; read it once from the Render logs.
+
+      # --- URLs: fill in after the Pages site exists ---
+      - key: APP_BASE_URL
+        sync: false            # https://pishon.pages.dev
+      - key: API_BASE_URL
+        sync: false            # https://pishon-api.onrender.com
+
+      # --- Business ---
+      - key: PISHON_UPI_VPA
+        sync: false
+      - key: PISHON_AYUSH_LICENCE
+        sync: false
+
+      # --- Optional, leave blank until you have them ---
+      - key: CASHFREE_CLIENT_ID
+        sync: false
+      - key: CASHFREE_CLIENT_SECRET
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_FROM_EMAIL
+        sync: false
+
+      # Render's disk is ephemeral; see the uploads warning in DEPLOY-FREE.md.
+      - key: UPLOAD_DIR
+        value: /tmp/pishon-uploads
+      - key: LOG_FILE
+        value: /tmp/pishon.log

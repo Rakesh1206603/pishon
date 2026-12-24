@@ -1,0 +1,7 @@
+# SPA fallback. Without this, refreshing /track/abc or /about returns 404,
+# because Cloudflare looks for a file at that path.
+#
+# /api/* is deliberately not listed: Pages Functions are matched before
+# _redirects, so functions/api/[[path]].js claims those requests first.
+# If API calls ever come back as HTML, the Function failed to deploy.
+/*  /index.html  200

@@ -1,0 +1,55 @@
+<div class="wrap section">
+  <nav class="crumbs small muted">
+    <a routerLink="/">Home</a> <span>/</span> <span>{{ title() }}</span>
+  </nav>
+
+  <h1>{{ title() }}</h1>
+
+  @if (settings.settings(); as s) {
+    <div class="doc">
+      <!-- Contact is assembled from settings, not free text, so the phone and
+           email a reviewer checks are always the live ones. -->
+      @if (isContact()) {
+        <h2>{{ s.brandName }}</h2>
+        <address>{{ s.businessAddress }}</address>
+
+        <dl>
+          @if (has(s.supportPhone)) {
+            <dt>Phone</dt><dd><a href="tel:{{ s.supportPhone }}">{{ s.supportPhone }}</a></dd>
+          }
+          @if (has(s.businessEmail)) {
+            <dt>Email</dt><dd><a href="mailto:{{ s.businessEmail }}">{{ s.businessEmail }}</a></dd>
+          }
+          @if (has(s.whatsappNumber)) {
+            <dt>WhatsApp</dt>
+            <dd><a [href]="'https://wa.me/91' + s.whatsappNumber" target="_blank" rel="noopener">
+              Chat with us</a></dd>
+          }
+          @if (has(s.ayushLicenceNo)) {
+            <dt>AYUSH Licence</dt><dd>{{ s.ayushLicenceNo }}</dd>
+          }
+          <dt>Udyam</dt><dd>{{ s.udyamNumber }}</dd>
+          @if (has(s.gstin)) { <dt>GSTIN</dt><dd>{{ s.gstin }}</dd> }
+        </dl>
+
+        @if (!has(s.supportPhone) || !has(s.businessEmail)) {
+          <div class="notice notice--warn">
+            Contact details are incomplete. Add a support phone and business email
+            in the admin dashboard before going live.
+          </div>
+        }
+      } @else if (paragraphs().length) {
+        @for (p of paragraphs(); track $index) { <p>{{ p }}</p> }
+      } @else {
+        <div class="notice notice--warn">
+          This page has not been written yet. The owner can add it in
+          <strong>Admin → Settings</strong>. It is required before going live.
+        </div>
+      }
+    </div>
+
+    <p class="back">
+      <a class="btn btn--ghost" routerLink="/">Back to shop</a>
+    </p>
+  }
+</div>

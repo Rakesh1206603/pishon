@@ -1,0 +1,108 @@
+<div class="wrap section">
+  <div class="done card fade-in">
+    <div class="card__body center">
+      <div class="tick" aria-hidden="true">&#10003;</div>
+      <h1 [class.ta]="i18n.isTamil()">{{ i18n.t('cf.thanks') }}</h1>
+      <p class="muted">{{ i18n.t('cf.saved') }}</p>
+      <p class="ref">{{ i18n.t('cf.orderId') }} <strong>{{ orderRef() }}</strong></p>
+    </div>
+  </div>
+
+  @if (order(); as o) {
+    <div class="co__grid">
+      <div class="stack">
+        <!-- UPI: show the pay link and collect the reference. -->
+        @if (o.paymentMethod === 'UPI_MANUAL' && o.upiLink) {
+          <div class="card">
+            <div class="card__body">
+              <h3>{{ i18n.t('cf.upiTitle') }}</h3>
+              <p class="small muted">
+                Pay <strong>{{ o.totalPaise | money }}</strong> using the button below,
+                then enter the reference number your UPI app shows.
+              </p>
+              <a class="btn btn--gold" [href]="o.upiLink">{{ i18n.t('cf.upiPay') }}</a>
+
+              @if (!utrSubmitted()) {
+                <div class="field utr">
+                  <label for="utr">{{ i18n.t('cf.utrLabel') }}</label>
+                  <div class="utr__row">
+                    <input id="utr" class="input" [ngModel]="utr()" (ngModelChange)="utr.set($event)"
+                           placeholder="e.g. 412345678901" />
+                    <button class="btn btn--primary" (click)="submitUtr()">{{ i18n.t('cf.submit') }}</button>
+                  </div>
+                  @if (utrError()) { <p class="err">{{ utrError() }}</p> }
+                </div>
+                <div class="notice notice--warn small">{{ i18n.t('cf.upiWarn') }}</div>
+              } @else {
+                <div class="notice notice--info small">{{ i18n.t('cf.utrDone') }}</div>
+              }
+            </div>
+          </div>
+        }
+
+        @if (o.paymentMethod === 'COD') {
+          <div class="card">
+            <div class="card__body">
+              <h3>{{ i18n.t('cf.codTitle') }}</h3>
+              <p class="small">
+                Please keep <strong>{{ o.totalPaise | money }}</strong> ready to pay the
+                courier when your parcel arrives.
+              </p>
+            </div>
+          </div>
+        }
+
+        <!-- tracking -->
+        <div class="card">
+          <div class="card__body">
+            <h3>{{ i18n.t('cf.trackTitle') }}</h3>
+            <p class="small muted">{{ i18n.t('cf.trackNote') }}</p>
+            <div class="track__row">
+              <input class="input small" [value]="trackingUrl()" readonly />
+              <button class="btn btn--ghost btn--sm" (click)="copyTracking()">{{ i18n.t('cf.copy') }}</button>
+            </div>
+            <a class="btn btn--primary btn--sm" [routerLink]="['/track', o.trackingToken]">
+              {{ i18n.t('cf.openTracking') }}
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- summary -->
+      <aside class="card">
+        <div class="card__body">
+          <h3>{{ i18n.t('cart.summary') }}</h3>
+          <div class="srow"><span>{{ i18n.t('cart.subtotal') }}</span><span>{{ o.subtotalPaise | money }}</span></div>
+          @if (o.discountPaise > 0) {
+            <div class="srow" style="color:var(--ok-600)">
+              <span>Discount</span><span>&minus;{{ o.discountPaise | money }}</span>
+            </div>
+          }
+          <div class="srow">
+            <span>{{ i18n.t('cart.delivery') }}</span>
+            <span>{{ o.shippingPaise === 0 ? i18n.t('cart.free') : (o.shippingPaise | money) }}</span>
+          </div>
+          <div class="srow srow--total"><span>{{ i18n.t('cart.total') }}</span><span>{{ o.totalPaise | money }}</span></div>
+          <p class="small muted">Includes GST of {{ o.gstPaise | money : true }}.</p>
+
+          <div class="srow"><span>Payment method</span><span>{{ o.paymentMethod }}</span></div>
+          <div class="srow"><span>Payment status</span>
+            <span class="badge" [class.badge--stock]="o.paymentStatus === 'PAID'"
+                  [class.badge--low]="o.paymentStatus !== 'PAID'">{{ o.paymentStatus }}</span>
+          </div>
+          <div class="srow"><span>Order status</span><span>{{ o.fulfilmentStatus }}</span></div>
+        </div>
+      </aside>
+    </div>
+  } @else {
+    <div class="notice notice--info">
+      Your order <strong>{{ orderRef() }}</strong> was placed successfully.
+      Open the tracking page from the link we gave you to see its current status.
+      <a routerLink="/track">Track an order</a>
+    </div>
+  }
+
+  <p class="center" style="margin-top:2rem">
+    <a class="btn btn--ghost" routerLink="/">{{ i18n.t('cf.continue') }}</a>
+  </p>
+</div>

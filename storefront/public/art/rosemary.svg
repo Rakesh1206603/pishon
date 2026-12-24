@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 220" role="img" aria-label="Rosemary sprig">
+  <path d="M60 216V26" stroke="#14432B" stroke-width="5" stroke-linecap="round"/>
+  <path d="M60 18c7 8 10 17 10 26-7-3-12-9-10-26z" fill="#1B6340"/>
+  <g fill="#1B6340">
+    <path d="M58 44 34 28c-3 12 6 22 24 24zM62 44 86 28c3 12-6 22-24 24z"/>
+    <path d="M58 70 32 54c-3 12 6 23 26 25zM62 70 88 54c3 12-6 23-26 25z"/>
+    <path d="M58 98 30 82c-3 13 7 24 28 26zM62 98 90 82c3 13-7 24-28 26z"/>
+    <path d="M58 126 32 110c-3 13 6 24 26 26zM62 126 88 110c3 13-6 24-26 26z"/>
+    <path d="M58 154 36 140c-3 12 5 21 22 23zM62 154 84 140c3 12-5 21-22 23z"/>
+    <path d="M58 180 40 168c-3 11 4 19 18 21zM62 180 80 168c3 11-4 19-18 21z"/>
+  </g>
+</svg>

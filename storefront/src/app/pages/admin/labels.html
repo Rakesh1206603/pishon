@@ -1,0 +1,106 @@
+<!-- toolbar: never printed -->
+<div class="toolbar no-print">
+  <button class="btn btn--ghost btn--sm" (click)="back()">&larr; Back to parcels</button>
+  <span class="grow"></span>
+
+  <div class="seg">
+    <button [class.is-on]="size() === '4x6'" (click)="switchSize('4x6')">4 &times; 6 in</button>
+    <button [class.is-on]="size() === 'a4'" (click)="switchSize('a4')">A4</button>
+  </div>
+
+  <span class="small muted">{{ labels().length }} label{{ labels().length === 1 ? '' : 's' }}</span>
+  <button class="btn btn--primary btn--sm" (click)="print()" [disabled]="!labels().length">
+    Print
+  </button>
+</div>
+
+<p class="hint small no-print">
+  Choose <strong>Save as PDF</strong> as the destination in the print dialog to get a
+  PDF file. Set margins to <strong>None</strong> for 4&times;6 thermal labels. The layout
+  is plain black on white to keep printing cheap.
+</p>
+
+@if (loading()) {
+  <div class="no-print skeleton" style="height:300px;margin:1rem"></div>
+} @else if (failed()) {
+  <div class="no-print notice notice--err" style="margin:1rem">
+    No labels to print. Select one or more parcels first.
+  </div>
+} @else {
+  <div class="sheet" [class.sheet--a4]="size() === 'a4'">
+    @for (l of labels(); track l.orderRef) {
+      <article class="label" [class.label--a4]="size() === 'a4'">
+
+        <header class="lb__top">
+          <div class="lb__brand">
+            <span class="lb__mark" aria-hidden="true"></span>
+            <strong>{{ l.senderName }}</strong>
+          </div>
+          <div class="lb__pay">
+            @if (l.codAmountPaise > 0) {
+              <span class="lb__cod">COD</span>
+            } @else {
+              <span class="lb__prepaid">PREPAID</span>
+            }
+          </div>
+        </header>
+
+        <section class="lb__from">
+          <span class="lb__k">From</span>
+          <p>{{ l.senderAddress }}</p>
+          @if (l.senderPhone) { <p>Phone: {{ l.senderPhone }}</p> }
+          @if (l.senderAyushLicence) { <p>AYUSH Licence: {{ l.senderAyushLicence }}</p> }
+        </section>
+
+        <section class="lb__to">
+          <span class="lb__k">Deliver to</span>
+          <p class="lb__name">{{ l.toName }}</p>
+          <p class="lb__addr">{{ l.toAddress }}</p>
+          <p class="lb__phone">
+            Mobile: <strong>{{ l.toMobile }}</strong>
+            @if (l.toAltMobile) { <span> / {{ l.toAltMobile }}</span> }
+          </p>
+          <p class="lb__pin">PIN {{ l.pincode }}</p>
+        </section>
+
+        <section class="lb__meta">
+          <div><span class="lb__k">Order</span><strong>{{ l.orderRef }}</strong></div>
+          <div><span class="lb__k">Date</span><span>{{ l.placedOn }}</span></div>
+          <div><span class="lb__k">Units</span><span>{{ l.units }}</span></div>
+          @if (l.weightGrams) {
+            <div><span class="lb__k">Weight</span><span>{{ l.weightGrams }} g</span></div>
+          }
+          @if (l.dimensions) {
+            <div><span class="lb__k">Size</span><span>{{ l.dimensions }}</span></div>
+          }
+        </section>
+
+        @if (l.codAmountPaise > 0) {
+          <section class="lb__amount">
+            <span class="lb__k">Collect from customer</span>
+            <strong>{{ l.codAmountPaise | money }}</strong>
+          </section>
+        }
+
+        <section class="lb__courier">
+          @if (l.courierName || l.awbNumber) {
+            <div><span class="lb__k">Courier</span><strong>{{ l.courierName ?? '—' }}</strong></div>
+            <div><span class="lb__k">Tracking no.</span>
+              <strong class="lb__awb">{{ l.awbNumber ?? '—' }}</strong></div>
+          } @else {
+            <!-- No barcode or tracking number is generated here. The courier issues it. -->
+            <div class="lb__blank">
+              <span class="lb__k">Courier / AWB</span>
+              <span class="lb__rule"></span>
+            </div>
+          }
+        </section>
+
+        <footer class="lb__foot">
+          <span>{{ l.contents }}</span>
+          <span>For external use only</span>
+        </footer>
+      </article>
+    }
+  </div>
+}

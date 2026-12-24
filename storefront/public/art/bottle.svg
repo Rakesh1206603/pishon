@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 420" role="img"
+     aria-label="Pishon herbal hair oil bottle, 500 ml">
+  <!-- Flat illustration in the brand palette. Replace with real product
+       photography from the admin dashboard when it is available. -->
+  <rect x="104" y="6" width="52" height="40" rx="6" fill="#F4F7EF"/>
+  <rect x="112" y="46" width="36" height="22" fill="#0B3222"/>
+  <rect x="40" y="62" width="180" height="352" rx="30" fill="#0F3D28"/>
+  <path d="M60 96c0-10 8-18 18-18h4v286h-4c-10 0-18-8-18-18z" fill="#1B6340" opacity=".55"/>
+  <rect x="62" y="150" width="136" height="186" rx="10" fill="#F6F9F1"/>
+
+  <!-- leaf mark, echoing the brand device without reproducing the logo -->
+  <path d="M130 176c-17 14-25 30-25 44 0 15 11 26 25 26s25-11 25-26c0-14-8-30-25-44z" fill="#14432B"/>
+  <path d="M130 182v62" stroke="#F6F9F1" stroke-width="2.6" stroke-linecap="round"/>
+
+  <text x="130" y="276" text-anchor="middle" font-family="Archivo, Arial, sans-serif"
+        font-size="30" font-weight="800" fill="#0F3D28" letter-spacing="-1">pishon</text>
+  <text x="130" y="300" text-anchor="middle" font-family="Inter, Arial, sans-serif"
+        font-size="13" fill="#1B6340">Herbal hair oil</text>
+  <text x="130" y="322" text-anchor="middle" font-family="Inter, Arial, sans-serif"
+        font-size="13" font-weight="600" fill="#1B6340">500 ml</text>
+</svg>

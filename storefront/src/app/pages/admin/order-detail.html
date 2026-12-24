@@ -1,0 +1,205 @@
+@if (loading()) {
+  <div class="skeleton" style="height:300px"></div>
+} @else if (order(); as o) {
+  <div class="head">
+    <div>
+      <a routerLink="/admin/orders" class="small">&larr; All orders</a>
+      <h1>{{ o.orderRef }}</h1>
+      <p class="small muted">Placed {{ o.placedAt | date : 'd MMM y, h:mm a' }}</p>
+    </div>
+    <div class="head__badges">
+      <span class="badge" [class]="'badge ' + payClass(o.paymentStatus)">{{ label(o.paymentStatus) }}</span>
+      <span class="pill">{{ label(o.fulfilmentStatus) }}</span>
+    </div>
+  </div>
+
+  @if (flash()) { <div class="notice notice--info">{{ flash() }}</div> }
+  @if (error()) { <div class="notice notice--err">{{ error() }}</div> }
+
+  <div class="cols">
+    <div class="stack">
+      <!-- workflow -->
+      <section class="card">
+        <div class="card__body">
+          <h2>Move this order forward</h2>
+          @if (!o.allowedNext.length) {
+            <p class="small muted">This order is in a final state. No further changes are possible.</p>
+          } @else {
+            <div class="field">
+              <label for="note">Note for the history log (optional)</label>
+              <input id="note" class="input" [ngModel]="statusNote()" (ngModelChange)="statusNote.set($event)"
+                     placeholder="e.g. packed and handed to courier" />
+            </div>
+            <div class="actions">
+              @for (s of o.allowedNext; track s) {
+                <button class="btn btn--sm"
+                        [class.btn--primary]="s !== 'CANCELLED' && s !== 'RETURNED'"
+                        [class.btn--ghost]="s === 'CANCELLED' || s === 'RETURNED'"
+                        [disabled]="busy()" (click)="advance(s)">
+                  {{ label(s) }}
+                </button>
+              }
+            </div>
+            <p class="small muted">
+              Marking an order <strong>Shipped</strong> deducts the stock. Cancelling or
+              returning it puts the units back.
+            </p>
+          }
+        </div>
+      </section>
+
+      <!-- UPI verification -->
+      @if (o.paymentMethod === 'UPI_MANUAL' && o.paymentStatus !== 'PAID') {
+        <section class="card card--alert">
+          <div class="card__body">
+            <h2>Verify the UPI payment</h2>
+            @for (p of o.payments; track p.method) {
+              @if (p.claimedUtr) {
+                <p class="small">Customer submitted reference <strong>{{ p.claimedUtr }}</strong>
+                  for {{ p.amountPaise | money }}.</p>
+              } @else {
+                <p class="small muted">No reference submitted by the customer yet.</p>
+              }
+            }
+            <div class="notice notice--warn small">
+              Check this against your bank statement before dispatching. A reference
+              number on its own is not proof that money arrived.
+            </div>
+            <div class="field">
+              <label for="upinote">Note</label>
+              <input id="upinote" class="input" [ngModel]="upiNote()" (ngModelChange)="upiNote.set($event)"
+                     placeholder="e.g. matched in bank statement at 14:05" />
+            </div>
+            <div class="actions">
+              <button class="btn btn--primary btn--sm" [disabled]="busy()"
+                      (click)="verifyUpi(true)">Payment received</button>
+              <button class="btn btn--ghost btn--sm" [disabled]="busy()"
+                      (click)="verifyUpi(false)">Not received</button>
+            </div>
+          </div>
+        </section>
+      }
+
+      <!-- items -->
+      <section class="card">
+        <div class="card__body">
+          <h2>Items to pack</h2>
+          @for (i of o.items; track i.sku) {
+            <div class="item">
+              <img [src]="i.imageUrl ?? '/brand/product-placeholder.svg'" alt="" />
+              <div>
+                <strong class="small">{{ i.productName }}</strong>
+                <span class="small muted">{{ i.packSizeMl }} ml &middot; {{ i.sku }}</span>
+              </div>
+              <span class="qty">&times; {{ i.quantity }}</span>
+              <span class="small">{{ i.lineTotalPaise | money }}</span>
+            </div>
+          }
+          <div class="totals small">
+            <div class="spread"><span>Subtotal</span><span>{{ o.subtotalPaise | money }}</span></div>
+            @if (o.discountPaise > 0) {
+              <div class="spread"><span>Discount {{ o.couponCode }}</span>
+                <span>&minus;{{ o.discountPaise | money }}</span></div>
+            }
+            <div class="spread"><span>Delivery</span><span>{{ o.shippingPaise | money }}</span></div>
+            <div class="spread total"><span>Total</span><span>{{ o.totalPaise | money }}</span></div>
+            <div class="spread muted"><span>of which GST</span><span>{{ o.gstPaise | money : true }}</span></div>
+            @if (o.codAmountPaise > 0) {
+              <div class="spread cod"><span>COD to collect</span>
+                <span>{{ o.codAmountPaise | money }}</span></div>
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- history -->
+      <section class="card">
+        <div class="card__body">
+          <h2>Status history</h2>
+          <ul class="timeline">
+            @for (h of o.history; track h.changedAt) {
+              <li>
+                <strong class="small">
+                  {{ h.fromStatus ? label(h.fromStatus) + ' → ' : '' }}{{ label(h.toStatus) }}
+                </strong>
+                <span class="small muted">{{ h.changedAt | date : 'd MMM y, h:mm a' }} &middot; {{ h.changedBy }}</span>
+                @if (h.note) { <span class="small">{{ h.note }}</span> }
+              </li>
+            }
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <!-- right column -->
+    <div class="stack">
+      <section class="card">
+        <div class="card__body">
+          <div class="row row--between">
+            <h2>Delivery address</h2>
+            <button class="btn btn--ghost btn--sm" (click)="copyAddress()">Copy</button>
+          </div>
+          <address class="addr">{{ o.address.labelBlock }}</address>
+          <div class="kv small">
+            <span>Mobile</span>
+            <span><strong>{{ o.address.mobile }}</strong>
+              <button class="link-btn" (click)="copy(o.address.mobile, 'Mobile')">copy</button></span>
+          </div>
+          <a class="btn btn--ghost btn--sm wa" [href]="o.whatsappLink" target="_blank" rel="noopener">
+            Message on WhatsApp
+          </a>
+          <p class="small muted">
+            Opens WhatsApp with a prefilled message you send yourself. Free —
+            unlike the WhatsApp Business API, which bills per conversation.
+          </p>
+          @if (o.address.altMobile) {
+            <div class="kv small"><span>Alternative</span><span>{{ o.address.altMobile }}</span></div>
+          }
+          @if (o.address.email) {
+            <div class="kv small"><span>Email</span><span>{{ o.address.email }}</span></div>
+          }
+          @if (o.address.deliveryInstructions) {
+            <div class="kv small"><span>Instructions</span><span>{{ o.address.deliveryInstructions }}</span></div>
+          }
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card__body">
+          <h2>Payment</h2>
+          <div class="kv small"><span>Method</span><span>{{ o.paymentMethod }}</span></div>
+          <div class="kv small"><span>Status</span><span>{{ label(o.paymentStatus) }}</span></div>
+          @for (p of o.payments; track p.method) {
+            @if (p.gatewayPaymentId) {
+              <div class="kv small"><span>Gateway ref</span><span>{{ p.gatewayPaymentId }}</span></div>
+            }
+            @if (p.verifiedByAdmin) {
+              <div class="kv small"><span>Verified by</span>
+                <span>{{ p.verifiedByAdmin }}<br />{{ p.verifiedAt | date : 'd MMM, h:mm a' }}</span></div>
+            }
+          }
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card__body">
+          <h2>Internal notes</h2>
+          <textarea class="input" rows="4" [ngModel]="notes()" (ngModelChange)="notes.set($event)"
+                    placeholder="Only staff can see this"></textarea>
+          <button class="btn btn--ghost btn--sm" (click)="saveNotes()">Save notes</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card__body">
+          <h2>Customer tracking</h2>
+          <p class="small muted">The private link the customer uses.</p>
+          <button class="btn btn--ghost btn--sm btn--block"
+                  (click)="copy(origin + '/track/' + o.trackingToken, 'Tracking link')">
+            Copy tracking link
+          </button>
+        </div>
+      </section>
+    </div>
+  </div>
+}

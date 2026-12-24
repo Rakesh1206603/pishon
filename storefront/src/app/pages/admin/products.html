@@ -1,0 +1,196 @@
+<h1 class="pagetitle">Products</h1>
+
+@if (flash()) { <div class="notice notice--info">{{ flash() }}</div> }
+@if (error()) { <div class="notice notice--err">{{ error() }}</div> }
+
+@if (loading()) {
+  <div class="skeleton" style="height:200px"></div>
+} @else {
+  <div class="stack">
+    @for (p of items(); track p.id) {
+      <div class="card prod" [class.is-open]="openId() === p.id">
+        <div class="card__body">
+          <div class="prow">
+            <img [src]="p.images[0]?.url ?? '/brand/product-placeholder.svg'" alt="" />
+            <div class="prow__name">
+              <strong>{{ p.name }}</strong>
+              <span class="small muted">{{ p.slug }} &middot; HSN {{ p.hsnCode }}</span>
+            </div>
+            <div class="prow__flags">
+              @if (p.visibleToCustomers) {
+                <span class="badge badge--stock">Live</span>
+              } @else {
+                <span class="badge badge--low">Not live</span>
+              }
+              @if (!p.claimsReviewed) { <span class="badge badge--out">Claims unreviewed</span> }
+            </div>
+            <span class="small muted">
+              {{ p.variants[0]?.sellableQty ?? 0 }} sellable
+            </span>
+            <button class="btn btn--ghost btn--sm" (click)="open(p)">
+              {{ openId() === p.id ? 'Close' : 'Edit' }}
+            </button>
+          </div>
+
+          @if (openId() === p.id && draft(); as d) {
+            <div class="edit fade-in">
+
+              <!-- publishing gate -->
+              <section class="gate" [class.gate--ok]="d.claimsReviewed">
+                <h3>Claims review</h3>
+                <p class="small">
+                  Schedule J bars claims about baldness, so the copy below must not
+                  promise regrowth or treat hair loss as a condition being cured.
+                  Describe what the ingredients are traditionally used for instead.
+                </p>
+                @if (d.claimsReviewed) {
+                  <p class="small ok">Approved by {{ d.claimsReviewedBy }}.</p>
+                } @else {
+                  <p class="small warn">Not yet approved. The product cannot be published.</p>
+                }
+                <div class="actions">
+                  @if (!d.claimsReviewed) {
+                    <button class="btn btn--primary btn--sm" [disabled]="busy()"
+                            (click)="reviewClaims(true)">I confirm the copy is compliant</button>
+                  } @else {
+                    <button class="btn btn--ghost btn--sm" [disabled]="busy()"
+                            (click)="reviewClaims(false)">Withdraw approval</button>
+                    @if (d.published) {
+                      <button class="btn btn--ghost btn--sm" [disabled]="busy()"
+                              (click)="publish(false)">Unpublish</button>
+                    } @else {
+                      <button class="btn btn--primary btn--sm" [disabled]="busy()"
+                              (click)="publish(true)">Publish to the shop</button>
+                    }
+                  }
+                </div>
+              </section>
+
+              <div class="cols2">
+                <!-- copy -->
+                <section>
+                  <h3>Copy</h3>
+                  <div class="field">
+                    <label>Name</label>
+                    <input class="input" [ngModel]="d.name" (ngModelChange)="setField('name', $event)" />
+                  </div>
+                  <div class="field">
+                    <label>Name in Tamil</label>
+                    <input class="input ta" [ngModel]="d.nameTa" (ngModelChange)="setField('nameTa', $event)" />
+                  </div>
+                  <div class="field">
+                    <label>Description</label>
+                    <textarea class="input" rows="4" [ngModel]="d.description"
+                              (ngModelChange)="setField('description', $event)"></textarea>
+                  </div>
+                  <div class="field">
+                    <label>Description in Tamil</label>
+                    <textarea class="input ta" rows="4" [ngModel]="d.descriptionTa"
+                              (ngModelChange)="setField('descriptionTa', $event)"></textarea>
+                  </div>
+                  <div class="field">
+                    <label>How to use</label>
+                    <textarea class="input" rows="4" [ngModel]="d.usageInstructions"
+                              (ngModelChange)="setField('usageInstructions', $event)"></textarea>
+                  </div>
+                  <div class="grid2">
+                    <div class="field">
+                      <label>HSN code</label>
+                      <input class="input" [ngModel]="d.hsnCode" (ngModelChange)="setField('hsnCode', $event)" />
+                      <p class="small muted">3004 medicament, 3305 cosmetic. Both 5% GST.</p>
+                    </div>
+                    <div class="field">
+                      <label>AYUSH licence</label>
+                      <input class="input" [ngModel]="d.ayushLicenceNo"
+                             (ngModelChange)="setField('ayushLicenceNo', $event)" />
+                    </div>
+                  </div>
+                </section>
+
+                <!-- ingredients + photos -->
+                <section>
+                  <h3>Ingredients</h3>
+                  @for (ing of d.ingredients; track $index) {
+                    <div class="ingrow">
+                      <input class="input" [ngModel]="ing.englishName" placeholder="English name"
+                             (ngModelChange)="setIngredient($index, 'englishName', $event)" />
+                      <input class="input" [ngModel]="ing.sanskritName" placeholder="Sanskrit name"
+                             (ngModelChange)="setIngredient($index, 'sanskritName', $event)" />
+                      <button class="link-btn" (click)="removeIngredient($index)">remove</button>
+                    </div>
+                  }
+                  <button class="btn btn--ghost btn--sm" (click)="addIngredient()">Add ingredient</button>
+                  <p class="small muted">Rule 161 requires both names on the label.</p>
+
+                  <h3 class="mt">Photographs</h3>
+                  <div class="photos">
+                    @for (img of d.images; track img.id) {
+                      <figure>
+                        <img [src]="img.url" alt="" />
+                        <button class="link-btn" (click)="deleteImage(img.id)">remove</button>
+                      </figure>
+                    }
+                  </div>
+                  <label class="btn btn--ghost btn--sm upload">
+                    Upload photo
+                    <input type="file" accept=".png,.jpg,.jpeg,.webp" (change)="uploadImage($event)" hidden />
+                  </label>
+                  <p class="small muted">Replaces the placeholder illustration on the shop.</p>
+                </section>
+              </div>
+
+              <button class="btn btn--primary" [disabled]="busy()" (click)="saveProduct()">
+                Save copy &amp; ingredients
+              </button>
+
+              <!-- pricing and stock -->
+              <section class="mt">
+                <h3>Price and stock</h3>
+                @for (v of d.variants; track v.id) {
+                  <div class="variant">
+                    <div class="variant__sku">
+                      <strong>{{ v.packSizeMl }} ml</strong>
+                      <span class="small muted">{{ v.sku }}</span>
+                    </div>
+                    <div class="field">
+                      <label>MRP (&#8377;)</label>
+                      <input class="input" type="number" [ngModel]="rupees(v.mrpPaise)"
+                             (ngModelChange)="setPrice(v.id, 'mrpPaise', $event)" />
+                    </div>
+                    <div class="field">
+                      <label>Selling price (&#8377;)</label>
+                      <input class="input" type="number" [ngModel]="rupees(v.salePricePaise)"
+                             (ngModelChange)="setPrice(v.id, 'salePricePaise', $event)" />
+                    </div>
+                    <div class="field">
+                      <label>Stock on hand</label>
+                      <input class="input" type="number" [ngModel]="v.stockOnHand"
+                             (ngModelChange)="setVariant(v.id, 'stockOnHand', +$event)" />
+                      <p class="small muted">{{ v.reservedQty }} reserved &middot; {{ v.sellableQty }} sellable</p>
+                    </div>
+                    <div class="field">
+                      <label>Low stock alert at</label>
+                      <input class="input" type="number" [ngModel]="v.lowStockThreshold"
+                             (ngModelChange)="setVariant(v.id, 'lowStockThreshold', +$event)" />
+                    </div>
+                    <div class="field">
+                      <label>Weight (g)</label>
+                      <input class="input" type="number" [ngModel]="v.grossWeightGrams"
+                             (ngModelChange)="setVariant(v.id, 'grossWeightGrams', +$event)" />
+                    </div>
+                    <button class="btn btn--ghost btn--sm" [disabled]="busy()"
+                            (click)="saveVariant(v)">Save</button>
+                  </div>
+                  <p class="small muted">
+                    Current margin: {{ v.salePricePaise | money }} of {{ v.mrpPaise | money }} MRP.
+                    Stock cannot be set below the {{ v.reservedQty }} units already reserved.
+                  </p>
+                }
+              </section>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+}

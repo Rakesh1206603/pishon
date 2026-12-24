@@ -1,0 +1,87 @@
+<div class="wrap section">
+  <h1 [class.ta]="i18n.isTamil()">{{ i18n.t('track.title') }}</h1>
+  <p class="muted">{{ i18n.t('track.note') }}</p>
+
+  <div class="lookup">
+    <input class="input" [ngModel]="tokenInput()" (ngModelChange)="tokenInput.set($event)"
+           (keyup.enter)="lookup()" [placeholder]="i18n.t('track.placeholder')" aria-label="Tracking code" />
+    <button class="btn btn--primary" (click)="lookup()" [disabled]="loading()">
+      {{ loading() ? i18n.t('track.checking') : i18n.t('track.button') }}
+    </button>
+  </div>
+
+  @if (notFound()) {
+    <div class="notice notice--err">
+      {{ i18n.t('track.notFound') }}
+    </div>
+  }
+
+  @if (result(); as r) {
+    <div class="card fade-in trk">
+      <div class="card__body">
+        <div class="trk__head">
+          <div>
+            <span class="eyebrow">{{ i18n.t('cf.orderId') }}</span>
+            <h2>{{ r.orderRef }}</h2>
+            <p class="small muted">
+              Placed {{ r.placedAt | date : 'd MMM y, h:mm a' }} &middot;
+              For {{ r.customerFirstName }} &middot; {{ r.destination }} ({{ r.maskedPincode }})
+            </p>
+          </div>
+          <div class="trk__amount">
+            <span class="small muted">{{ i18n.t('track.orderTotal') }}</span>
+            <strong>{{ r.totalPaise | money }}</strong>
+            <span class="badge" [class.badge--stock]="r.paymentStatus === 'PAID'"
+                  [class.badge--low]="r.paymentStatus !== 'PAID'">{{ r.paymentStatus }}</span>
+          </div>
+        </div>
+
+        @if (isTerminalBad()) {
+          <div class="notice notice--err">
+            This order is <strong>{{ label(r.fulfilmentStatus) }}</strong>.
+          </div>
+        } @else {
+          <ol class="prog">
+            @for (s of steps; track s; let i = $index) {
+              <li [class.is-done]="i <= reachedIndex()" [class.is-now]="i === reachedIndex()">
+                <span class="prog__dot"></span>
+                <span class="prog__label small">{{ label(s) }}</span>
+              </li>
+            }
+          </ol>
+        }
+
+        @if (r.courierName || r.awbNumber) {
+          <div class="courier">
+            <h3>{{ i18n.t('track.courier') }}</h3>
+            <div class="spread small">
+              <span>{{ r.courierName ?? 'Not assigned yet' }}</span>
+              @if (r.awbNumber) { <span>Tracking number: <strong>{{ r.awbNumber }}</strong></span> }
+            </div>
+            @if (r.courierTrackingUrl) {
+              <a class="btn btn--ghost btn--sm" [href]="r.courierTrackingUrl"
+                 target="_blank" rel="noopener">Track with courier</a>
+            }
+          </div>
+        } @else {
+          <p class="small muted">{{ i18n.t('track.courierPending') }}</p>
+        }
+
+        <h3>{{ i18n.t('track.history') }}</h3>
+        <ul class="timeline">
+          @for (t of r.timeline; track t.at) {
+            <li>
+              <strong class="small">{{ label(t.status) }}</strong>
+              <span class="small muted">{{ t.at | date : 'd MMM y, h:mm a' }}</span>
+              @if (t.note) { <span class="small">{{ t.note }}</span> }
+            </li>
+          }
+        </ul>
+      </div>
+    </div>
+  }
+
+  <p class="center" style="margin-top:2rem">
+    <a class="btn btn--ghost" routerLink="/">{{ i18n.t('track.backToShop') }}</a>
+  </p>
+</div>

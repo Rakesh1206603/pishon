@@ -1,0 +1,26 @@
+.done { max-width: 620px; margin: 0 auto 2rem; }
+.tick {
+  width: 60px; height: 60px; border-radius: 50%;
+  background: var(--green-100); color: var(--green-800);
+  display: grid; place-items: center; font-size: 1.9rem; font-weight: 700;
+  margin: 0 auto 1rem;
+}
+.ref { background: var(--cream-100); border-radius: var(--radius-sm);
+       display: inline-block; padding: .5rem 1.1rem; margin-top: .5rem; }
+.ref strong { font-family: var(--font-head); letter-spacing: .04em; color: var(--green-900); }
+
+.co__grid { display: grid; grid-template-columns: 1fr 320px; gap: 1.75rem; align-items: start; }
+
+.utr { margin-top: 1rem; }
+.utr__row { display: flex; gap: .5rem; }
+.utr__row .input { flex: 1; }
+
+.track__row { display: flex; gap: .5rem; margin: .6rem 0 .8rem; }
+.track__row .input { flex: 1; font-size: .8rem; }
+
+.srow { display: flex; justify-content: space-between; padding: .35rem 0;
+        font-size: .92rem; gap: 1rem; }
+.srow--total { border-top: 1px solid var(--cream-200); margin-top: .4rem; padding-top: .65rem;
+               font-size: 1.15rem; font-weight: 700; color: var(--green-900); }
+
+@media (max-width: 900px) { .co__grid { grid-template-columns: 1fr; } }

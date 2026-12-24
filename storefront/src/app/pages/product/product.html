@@ -1,0 +1,147 @@
+@if (loading()) {
+  <div class="wrap section"><div class="skeleton" style="height:460px"></div></div>
+} @else if (notFound()) {
+  <div class="wrap section center">
+    <h1>Product not found</h1>
+    <p class="muted">That product may have been removed or is not published.</p>
+    <a class="btn btn--primary" routerLink="/">Back to shop</a>
+  </div>
+} @else if (product(); as p) {
+  <div class="wrap pdp">
+    <nav class="crumbs small muted">
+      <a routerLink="/">Home</a> <span>/</span> <span>{{ p.name }}</span>
+    </nav>
+
+    <div class="pdp__grid">
+      <!-- gallery -->
+      <div>
+        <div class="gallery__main">
+          <img [src]="images()[activeImage()]" [alt]="p.name" />
+        </div>
+        @if (images().length > 1) {
+          <div class="gallery__thumbs">
+            @for (img of images(); track img; let i = $index) {
+              <button class="thumb" [class.is-active]="activeImage() === i"
+                      (click)="activeImage.set(i)" [attr.aria-label]="'Image ' + (i+1)">
+                <img [src]="img" alt="" />
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- details -->
+      <div class="pdp__info">
+        <h1>{{ p.name }}</h1>
+        @if (p.nameTa) { <p class="ta muted">{{ p.nameTa }}</p> }
+
+        <!-- No star rating is shown, because no verified reviews exist yet. -->
+        <p class="muted small">No customer reviews yet</p>
+
+        @if (selected(); as v) {
+          <div class="price">
+            <strong>{{ v.salePricePaise | money }}</strong>
+            @if (v.mrpPaise > v.salePricePaise) {
+              <s class="muted">{{ v.mrpPaise | money }}</s>
+              <span class="badge badge--sale">{{ v.discountPercent }}% off</span>
+            }
+          </div>
+          <p class="small muted">Price inclusive of all taxes (GST 5%, HSN {{ p.hsnCode }})</p>
+
+          <div class="stock">
+            @if (v.sellableQty <= 0) {
+              <span class="badge badge--out">Out of stock</span>
+            } @else if (v.lowStock) {
+              <span class="badge badge--low">Only {{ v.sellableQty }} left in stock</span>
+            } @else {
+              <span class="badge badge--stock">In stock &mdash; {{ v.sellableQty }} available</span>
+            }
+          </div>
+
+          @if (p.variants.length > 1) {
+            <div class="field">
+              <label>Bottle size</label>
+              <div class="sizes">
+                @for (opt of p.variants; track opt.id) {
+                  <button class="size" [class.is-active]="selected()?.id === opt.id"
+                          (click)="selectVariant(opt)">{{ opt.packSizeMl }} ml</button>
+                }
+              </div>
+            </div>
+          } @else {
+            <p class="small muted">Bottle size: <strong>{{ v.packSizeMl }} ml</strong></p>
+          }
+
+          <div class="field">
+            <label>Quantity</label>
+            <div class="qty">
+              <button (click)="changeQty(-1)" [disabled]="qty() <= 1" aria-label="Decrease">&minus;</button>
+              <span>{{ qty() }}</span>
+              <button (click)="changeQty(1)" [disabled]="qty() >= v.sellableQty" aria-label="Increase">+</button>
+              <span class="muted small qty__total">= {{ lineTotal() | money }}</span>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="btn btn--primary" [disabled]="v.sellableQty <= 0" (click)="addToCart()">
+              Add to cart
+            </button>
+            <button class="btn btn--gold" [disabled]="v.sellableQty <= 0" (click)="buyNow()">
+              Buy now
+            </button>
+          </div>
+
+          @if (added()) {
+            <p class="notice notice--info fade-in">Added to your cart.
+              <a routerLink="/cart">View cart</a></p>
+          }
+
+          <div class="ship small">
+            @if (freeShippingGap() > 0) {
+              <p>Add {{ freeShippingGap() | money }} more for free delivery.</p>
+            } @else {
+              <p><strong>Free delivery</strong> on this order.</p>
+            }
+            <p class="muted">Dispatched by courier from Aundipatti, Tamil Nadu.
+              A tracking link is sent once your parcel ships.</p>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- long-form details -->
+    <div class="pdp__detail">
+      <section>
+        <h2>About this oil</h2>
+        <p>{{ p.description }}</p>
+        @if (p.ayushLicenceNo) {
+          <p class="small muted">Manufactured under AYUSH licence {{ p.ayushLicenceNo }}.</p>
+        }
+      </section>
+
+      @if (p.ingredients.length) {
+        <section>
+          <h2>Ingredients</h2>
+          <ul class="ing">
+            @for (i of p.ingredients; track i.englishName) {
+              <li><strong>{{ i.englishName }}</strong><em class="muted small">{{ i.sanskritName }}</em></li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (p.usageInstructions) {
+        <section>
+          <h2>How to use</h2>
+          <p>{{ p.usageInstructions }}</p>
+        </section>
+      }
+
+      <section>
+        <h2>Customer reviews</h2>
+        <p class="muted">This product has no reviews yet. Verified reviews from
+          customers who have received their order will be shown here.</p>
+      </section>
+    </div>
+  </div>
+}

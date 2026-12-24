@@ -1,0 +1,144 @@
+<h1 class="pagetitle">Reports</h1>
+
+@if (loading()) {
+  <div class="skeleton" style="height:260px"></div>
+} @else if (failed()) {
+  <div class="notice notice--err">Could not load report data.</div>
+} @else if (data(); as d) {
+
+  <div class="tiles">
+    <div class="tile tile--hero">
+      <span class="tile__k">Net sales, {{ d.days }} days</span>
+      <strong class="tile__v">{{ d.netSalesPaise | money }}</strong>
+      <span class="tile__s">
+        Gross {{ d.grossSalesPaise | money }}
+        @if (d.refundedPaise > 0) { &middot; refunded {{ d.refundedPaise | money }} }
+      </span>
+    </div>
+    <div class="tile">
+      <span class="tile__k">Orders</span>
+      <strong class="tile__v">{{ d.orders }}</strong>
+      <span class="tile__s">{{ d.delivered }} delivered</span>
+    </div>
+    <div class="tile">
+      <span class="tile__k">COD pending</span>
+      <strong class="tile__v">{{ d.codPendingPaise | money }}</strong>
+      <span class="tile__s">not yet collected</span>
+    </div>
+    <div class="tile">
+      <span class="tile__k">Cancelled / returned</span>
+      <strong class="tile__v">{{ d.cancelled }} / {{ d.returned }}</strong>
+      <span class="tile__s">in this period</span>
+    </div>
+  </div>
+
+  <section class="card block">
+    <div class="card__body">
+      <div class="row row--between head">
+        <h2>Sales over time</h2>
+        <div class="row">
+          <div class="seg">
+            <button [class.is-on]="period() === 'daily'" (click)="period.set('daily')">Daily</button>
+            <button [class.is-on]="period() === 'weekly'" (click)="period.set('weekly')">Weekly</button>
+            <button [class.is-on]="period() === 'monthly'" (click)="period.set('monthly')">Monthly</button>
+          </div>
+          <button class="link-btn small" (click)="showTable.set(!showTable())">
+            {{ showTable() ? 'Show chart' : 'Show table' }}
+          </button>
+        </div>
+      </div>
+
+      @if (!hasSales()) {
+        <p class="muted small">No paid orders in this period yet.</p>
+      } @else if (showTable()) {
+        <table class="tbl small">
+          <thead><tr><th>Period</th><th class="num">Orders</th><th class="num">Sales</th></tr></thead>
+          <tbody>
+            @for (p of series(); track p.label) {
+              <tr><td>{{ p.label }}</td><td class="num">{{ p.orders }}</td>
+                  <td class="num">{{ p.salesPaise | money }}</td></tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <figure class="chart">
+          <svg [attr.viewBox]="'0 0 ' + chartW + ' ' + chartH" role="img"
+               [attr.aria-label]="'Sales by ' + period()" (mouseleave)="hovered.set(null)">
+            @for (g of gridlines(); track g.y) {
+              <line [attr.x1]="padL" [attr.x2]="chartW - padL" [attr.y1]="g.y" [attr.y2]="g.y"
+                    stroke="var(--cream-200)" stroke-width="1" />
+            }
+            <line [attr.x1]="padL" [attr.x2]="chartW - padL" [attr.y1]="plotH()" [attr.y2]="plotH()"
+                  stroke="var(--cream-300)" stroke-width="1" />
+
+            @for (b of bars(); track b.label) {
+              <rect [attr.x]="b.slotX" y="0" [attr.width]="b.slotW" [attr.height]="plotH()"
+                    fill="transparent" (mouseenter)="hovered.set(b.i)" />
+              <rect [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.h"
+                    rx="4" class="bar" [class.is-hover]="hovered() === b.i" />
+              @if (showLabel(b.i)) {
+                <text [attr.x]="b.cx" [attr.y]="chartH - 9" text-anchor="middle" class="axis">{{ b.label }}</text>
+              }
+              @if (b.isPeak) {
+                <text [attr.x]="b.cx" [attr.y]="b.y - 7" text-anchor="middle"
+                      class="peak">{{ b.salesPaise | money }}</text>
+              }
+            }
+          </svg>
+          @if (hovered() !== null && bars()[hovered()!]; as b) {
+            <figcaption class="tip small">
+              <strong>{{ b.label }}</strong>
+              {{ b.salesPaise | money }} &middot; {{ b.orders }} order{{ b.orders === 1 ? '' : 's' }}
+            </figcaption>
+          }
+        </figure>
+        <p class="small muted">Paid orders only. Peak period labelled.</p>
+      }
+    </div>
+  </section>
+
+  <div class="cols">
+    <section class="card">
+      <div class="card__body">
+        <h2>Payment method</h2>
+        @if (!methods().length) {
+          <p class="small muted">No orders yet.</p>
+        } @else {
+          <table class="tbl small">
+            <thead><tr><th>Method</th><th class="num">Orders</th><th class="num">Collected</th></tr></thead>
+            <tbody>
+              @for (m of methods(); track m.method) {
+                <tr><td>{{ m.method }}</td><td class="num">{{ m.orders }}</td>
+                    <td class="num">{{ m.salesPaise | money }}</td></tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card__body">
+        <h2>Export</h2>
+        <p class="small muted">
+          CSV files open directly in Excel or Google Sheets. They are UTF-8 with a
+          byte-order mark, so Tamil text and the rupee sign survive.
+        </p>
+        <div class="exports">
+          <button class="btn btn--ghost btn--sm" [disabled]="downloading() === 'orders'"
+                  (click)="download('orders')">
+            {{ downloading() === 'orders' ? 'Preparing...' : 'Orders (full detail)' }}
+          </button>
+          <button class="btn btn--ghost btn--sm" [disabled]="downloading() === 'inventory'"
+                  (click)="download('inventory')">
+            {{ downloading() === 'inventory' ? 'Preparing...' : 'Inventory' }}
+          </button>
+          <button class="btn btn--ghost btn--sm" [disabled]="downloading() === 'products'"
+                  (click)="download('products')">
+            {{ downloading() === 'products' ? 'Preparing...' : 'Revenue by product' }}
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+}

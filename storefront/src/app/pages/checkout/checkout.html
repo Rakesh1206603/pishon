@@ -1,0 +1,203 @@
+<div class="wrap section">
+  <h1 [class.ta]="i18n.isTamil()">{{ i18n.t('co.title') }}</h1>
+  <p class="muted">{{ i18n.t('co.sub') }}</p>
+
+  <div class="steps small">
+    <span [class.is-on]="step() === 'details'">{{ i18n.t('co.step1') }}</span>
+    <span class="sep">&rsaquo;</span>
+    <span [class.is-on]="step() === 'review'">{{ i18n.t('co.step2') }}</span>
+  </div>
+
+  @if (serverError()) {
+    <div class="notice notice--err">{{ serverError() }}</div>
+  }
+
+  <div class="co__grid">
+    <div>
+      @if (step() === 'details') {
+        <form [formGroup]="form" class="card fade-in" (ngSubmit)="goToReview()">
+          <div class="card__body">
+            <h3>{{ i18n.t('co.contact') }}</h3>
+            <div class="grid2">
+              <div class="field">
+                <label for="fullName">{{ i18n.t('co.fullName') }} <span class="req">*</span></label>
+                <input id="fullName" class="input" formControlName="fullName"
+                       [class.is-invalid]="!!errorFor('fullName')" autocomplete="name" />
+                @if (errorFor('fullName'); as e) { <p class="err">{{ e }}</p> }
+              </div>
+              <div class="field">
+                <label for="mobile">{{ i18n.t('co.mobile') }} <span class="req">*</span></label>
+                <input id="mobile" class="input" formControlName="mobile" inputmode="numeric"
+                       maxlength="10" placeholder="10 digits" autocomplete="tel"
+                       [class.is-invalid]="!!errorFor('mobile')" />
+                @if (errorFor('mobile'); as e) { <p class="err">{{ e }}</p> }
+              </div>
+              <div class="field">
+                <label for="email">{{ i18n.t('co.email') }} <span class="muted small">{{ i18n.t('co.optional') }}</span></label>
+                <input id="email" class="input" formControlName="email" type="email"
+                       autocomplete="email" [class.is-invalid]="!!errorFor('email')" />
+                @if (errorFor('email'); as e) { <p class="err">{{ e }}</p> }
+              </div>
+              <div class="field">
+                <label for="altMobile">{{ i18n.t('co.altMobile') }} <span class="muted small">{{ i18n.t('co.optional') }}</span></label>
+                <input id="altMobile" class="input" formControlName="altMobile" inputmode="numeric"
+                       maxlength="10" [class.is-invalid]="!!errorFor('altMobile')" />
+                @if (errorFor('altMobile'); as e) { <p class="err">{{ e }}</p> }
+              </div>
+            </div>
+
+            <h3>{{ i18n.t('co.address') }}</h3>
+            <div class="grid2">
+              <div class="field">
+                <label for="houseNo">{{ i18n.t('co.houseNo') }} <span class="req">*</span></label>
+                <input id="houseNo" class="input" formControlName="houseNo"
+                       [class.is-invalid]="!!errorFor('houseNo')" />
+                @if (errorFor('houseNo'); as e) { <p class="err">{{ e }}</p> }
+              </div>
+              <div class="field">
+                <label for="building">{{ i18n.t('co.building') }} <span class="muted small">{{ i18n.t('co.optional') }}</span></label>
+                <input id="building" class="input" formControlName="building" />
+              </div>
+              <div class="field">
+                <label for="street">{{ i18n.t('co.street') }} <span class="req">*</span></label>
+                <input id="street" class="input" formControlName="street"
+                       [class.is-invalid]="!!errorFor('street')" />
+                @if (errorFor('street'); as e) { <p class="err">{{ e }}</p> }
+              </div>
+              <div class="field">
+                <label for="area">{{ i18n.t('co.area') }} <span class="req">*</span></label>
+                <input id="area" class="input" formControlName="area"
+                       [class.is-invalid]="!!errorFor('area')" />
+                @if (errorFor('area'); as e) { <p class="err">{{ e }}</p> }
+              </div>
+              <div class="field">
+                <label for="landmark">{{ i18n.t('co.landmark') }} <span class="muted small">{{ i18n.t('co.optional') }}</span></label>
+                <input id="landmark" class="input" formControlName="landmark" />
+              </div>
+              <div class="field">
+                <label for="city">{{ i18n.t('co.city') }} <span class="req">*</span></label>
+                <input id="city" class="input" formControlName="city"
+                       [class.is-invalid]="!!errorFor('city')" />
+                @if (errorFor('city'); as e) { <p class="err">{{ e }}</p> }
+              </div>
+              <div class="field">
+                <label for="district">{{ i18n.t('co.district') }} <span class="req">*</span></label>
+                <input id="district" class="input" formControlName="district"
+                       [class.is-invalid]="!!errorFor('district')" />
+                @if (errorFor('district'); as e) { <p class="err">{{ e }}</p> }
+              </div>
+              <div class="field">
+                <label for="state">{{ i18n.t('co.state') }} <span class="req">*</span></label>
+                <input id="state" class="input" formControlName="state"
+                       [class.is-invalid]="!!errorFor('state')" />
+                @if (errorFor('state'); as e) { <p class="err">{{ e }}</p> }
+              </div>
+              <div class="field">
+                <label for="pincode">{{ i18n.t('co.pincode') }} <span class="req">*</span></label>
+                <input id="pincode" class="input" formControlName="pincode" inputmode="numeric"
+                       maxlength="6" [class.is-invalid]="!!errorFor('pincode')" />
+                @if (errorFor('pincode'); as e) { <p class="err">{{ e }}</p> }
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="instr">{{ i18n.t('co.instructions') }} <span class="muted small">{{ i18n.t('co.optional') }}</span></label>
+              <textarea id="instr" class="input" rows="2" formControlName="deliveryInstructions"
+                        placeholder="For example, call before delivery"></textarea>
+            </div>
+
+            <button class="btn btn--primary btn--block" type="submit">{{ i18n.t('co.continue') }}</button>
+          </div>
+        </form>
+      } @else {
+        <!-- ===== review ===== -->
+        <div class="card fade-in">
+          <div class="card__body">
+            <div class="row row--between">
+              <h3>{{ i18n.t('co.address') }}</h3>
+              <button class="btn btn--ghost btn--sm" (click)="step.set('details')">{{ i18n.t('co.edit') }}</button>
+            </div>
+            <address class="addr">
+              @for (line of addressPreview(); track line) { <span>{{ line }}</span> }
+              <span class="muted">Mobile: {{ form.getRawValue().mobile }}</span>
+            </address>
+
+            <h3>{{ i18n.t('co.payment') }}</h3>
+            @if (settings.settings(); as s) {
+              <div class="pays">
+                @if (s.codEnabled) {
+                  <label class="pay" [class.is-on]="payMethod() === 'COD'">
+                    <input type="radio" name="pay" value="COD" [checked]="payMethod() === 'COD'"
+                           (change)="payMethod.set('COD')" />
+                    <span>
+                      <strong>{{ i18n.t('co.cod') }}</strong>
+                      <em class="muted small">{{ i18n.t('co.codNote') }}</em>
+                    </span>
+                  </label>
+                }
+                @if (s.upiManualEnabled) {
+                  <label class="pay" [class.is-on]="payMethod() === 'UPI_MANUAL'">
+                    <input type="radio" name="pay" value="UPI_MANUAL"
+                           [checked]="payMethod() === 'UPI_MANUAL'"
+                           (change)="payMethod.set('UPI_MANUAL')" />
+                    <span>
+                      <strong>{{ i18n.t('co.upi') }}</strong>
+                      <em class="muted small">{{ i18n.t('co.upiNote') }}</em>
+                    </span>
+                  </label>
+                }
+                @if (s.cashfreeEnabled) {
+                  <label class="pay" [class.is-on]="payMethod() === 'CASHFREE'">
+                    <input type="radio" name="pay" value="CASHFREE"
+                           [checked]="payMethod() === 'CASHFREE'"
+                           (change)="payMethod.set('CASHFREE')" />
+                    <span>
+                      <strong>{{ i18n.t('co.gateway') }}</strong>
+                      <em class="muted small">{{ i18n.t('co.gatewayNote') }}</em>
+                    </span>
+                  </label>
+                } @else {
+                  <p class="small muted">
+                    {{ i18n.t('co.gatewaySoon') }}
+                  </p>
+                }
+              </div>
+            }
+
+            <button class="btn btn--gold btn--block" (click)="placeOrder()" [disabled]="submitting()">
+              {{ submitting() ? i18n.t('co.placing') : i18n.t('co.confirm') + ' · ' + (totalPaise() | money) }}
+            </button>
+            <p class="small muted center">
+              {{ i18n.t('co.terms') }}
+            </p>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- ===== summary ===== -->
+    <aside class="card summary">
+      <div class="card__body">
+        <h3>{{ i18n.t('co.yourOrder') }}</h3>
+        @for (l of cart.lines(); track l.variantId) {
+          <div class="sline">
+            <img [src]="l.imageUrl ?? '/brand/product-placeholder.svg'" alt="" />
+            <div>
+              <strong class="small">{{ l.productName }}</strong>
+              <span class="small muted">{{ l.packSizeMl }} ml &times; {{ l.quantity }}</span>
+            </div>
+            <span class="small">{{ l.unitPricePaise * l.quantity | money }}</span>
+          </div>
+        }
+        <div class="srow"><span>{{ i18n.t('cart.subtotal') }}</span><span>{{ cart.subtotalPaise() | money }}</span></div>
+        <div class="srow">
+          <span>{{ i18n.t('cart.delivery') }}</span>
+          <span>{{ shippingPaise() === 0 ? i18n.t('cart.free') : (shippingPaise() | money) }}</span>
+        </div>
+        <div class="srow srow--total"><span>{{ i18n.t('cart.total') }}</span><span>{{ totalPaise() | money }}</span></div>
+        <p class="small muted">Includes GST of {{ gstPaise() | money : true }} (5%, inclusive).</p>
+        <a class="small" routerLink="/cart">{{ i18n.t('co.editCart') }}</a>
+      </div>
+    </aside>
+  </div>
+</div>

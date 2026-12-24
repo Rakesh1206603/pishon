@@ -1,0 +1,49 @@
+.lookup { display: flex; gap: .6rem; max-width: 520px; margin: 1.25rem 0 1.5rem; }
+.lookup .input { flex: 1; }
+
+.trk__head { display: flex; justify-content: space-between; gap: 1.5rem;
+             flex-wrap: wrap; padding-bottom: 1.25rem; border-bottom: 1px solid var(--cream-200); }
+.trk__head h2 { margin: 0 0 .2rem; }
+.trk__amount { display: flex; flex-direction: column; align-items: flex-end; gap: .2rem; }
+.trk__amount strong { font-size: 1.5rem; font-family: var(--font-head); color: var(--green-900); }
+
+/* progress rail */
+.prog { list-style: none; display: flex; padding: 1.75rem 0 1.25rem; margin: 0; gap: 0; }
+.prog li { flex: 1; position: relative; text-align: center; }
+.prog li::before {
+  content: ''; position: absolute; top: 9px; left: 0; right: 50%; height: 3px;
+  background: var(--cream-200);
+}
+.prog li::after {
+  content: ''; position: absolute; top: 9px; left: 50%; right: 0; height: 3px;
+  background: var(--cream-200);
+}
+.prog li:first-child::before, .prog li:last-child::after { display: none; }
+.prog li.is-done::before, .prog li.is-done::after { background: var(--green-700); }
+.prog li.is-now::after { background: var(--cream-200); }
+
+.prog__dot {
+  position: relative; z-index: 1; display: block; width: 21px; height: 21px;
+  margin: 0 auto .5rem; border-radius: 50%;
+  background: #fff; border: 3px solid var(--cream-200);
+}
+.is-done .prog__dot { border-color: var(--green-700); background: var(--green-700); }
+.is-now .prog__dot { border-color: var(--gold-500); background: var(--gold-500);
+                     box-shadow: 0 0 0 5px rgba(213,186,107,.3); }
+.prog__label { display: block; color: var(--ink-500); line-height: 1.25; padding: 0 .2rem; }
+.is-done .prog__label { color: var(--green-900); font-weight: 600; }
+
+.courier { border-top: 1px solid var(--cream-200); padding-top: 1rem; margin-top: .5rem; }
+.courier h3 { font-size: 1rem; }
+
+.timeline { list-style: none; padding: 0; margin: .5rem 0 0; }
+.timeline li { display: flex; flex-direction: column; gap: .1rem;
+               border-left: 3px solid var(--gold-500); padding: .5rem 0 .5rem .85rem;
+               margin-bottom: .4rem; }
+
+@media (max-width: 760px) {
+  .prog { flex-direction: column; align-items: flex-start; gap: .9rem; }
+  .prog li { display: flex; align-items: center; gap: .7rem; text-align: left; width: 100%; }
+  .prog li::before, .prog li::after { display: none; }
+  .prog__dot { margin: 0; }
+}

@@ -1,0 +1,184 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { ApiService } from '../../core/api.service';
+import { CartService } from '../../core/cart.service';
+import { SettingsService } from '../../core/settings.service';
+import { I18nService } from '../../core/i18n.service';
+import { MoneyPipe } from '../../core/money.pipe';
+import { ApiError, PaymentMethod } from '../../core/models';
+
+@Component({
+  selector: 'app-checkout',
+  imports: [ReactiveFormsModule, RouterLink, MoneyPipe],
+  templateUrl: './checkout.html',
+  styleUrl: './checkout.css',
+})
+export class CheckoutPage implements OnInit {
+  private readonly fb = inject(FormBuilder);
+  private readonly api = inject(ApiService);
+  private readonly router = inject(Router);
+  readonly cart = inject(CartService);
+  readonly settings = inject(SettingsService);
+  readonly i18n = inject(I18nService);
+
+  readonly step = signal<'details' | 'review'>('details');
+  readonly submitting = signal(false);
+  readonly serverError = signal<string | null>(null);
+  readonly fieldErrors = signal<Record<string, string>>({});
+  readonly payMethod = signal<PaymentMethod>('COD');
+
+  /**
+   * Generated once per checkout attempt. Resubmitting with the same key returns
+   * the original order instead of creating a duplicate.
+   */
+  private idempotencyKey = crypto.randomUUID();
+
+  readonly form = this.fb.nonNullable.group({
+    fullName: ['', [Validators.required, Validators.minLength(2)]],
+    mobile: ['', [Validators.required, Validators.pattern(/^[6-9]\d{9}$/)]],
+    altMobile: ['', [Validators.pattern(/^$|^[6-9]\d{9}$/)]],
+    email: ['', [Validators.email]],
+    houseNo: ['', Validators.required],
+    building: [''],
+    street: ['', Validators.required],
+    area: ['', Validators.required],
+    landmark: [''],
+    city: ['', Validators.required],
+    district: ['', Validators.required],
+    state: ['Tamil Nadu', Validators.required],
+    pincode: ['', [Validators.required, Validators.pattern(/^[1-9]\d{5}$/)]],
+    deliveryInstructions: [''],
+  });
+
+  readonly shippingPaise = computed(() => {
+    const s = this.settings.settings();
+    if (!s) {
+      return 0;
+    }
+    return this.cart.subtotalPaise() >= s.freeShippingAbovePaise ? 0 : s.flatShippingPaise;
+  });
+
+  readonly totalPaise = computed(() => this.cart.subtotalPaise() + this.shippingPaise());
+
+  /** GST is contained within the inclusive price, not added to it. */
+  readonly gstPaise = computed(() => {
+    const sub = this.cart.subtotalPaise();
+    return sub - Math.round((sub * 10000) / 10500);
+  });
+
+  ngOnInit(): void {
+    if (this.cart.isEmpty()) {
+      this.router.navigate(['/cart']);
+      return;
+    }
+    const s = this.settings.settings();
+    if (s && !s.codEnabled) {
+      this.payMethod.set(s.upiManualEnabled ? 'UPI_MANUAL' : 'CASHFREE');
+    }
+  }
+
+  invalid(name: string): boolean {
+    const c = this.form.get(name);
+    return !!c && c.invalid && (c.dirty || c.touched);
+  }
+
+  errorFor(name: string): string | null {
+    const server = this.fieldErrors()['address.' + name];
+    if (server) {
+      return server;
+    }
+    const c = this.form.get(name);
+    if (!c || !this.invalid(name)) {
+      return null;
+    }
+    if (c.hasError('required')) {
+      return 'This field is required';
+    }
+    if (c.hasError('email')) {
+      return 'Enter a valid email address';
+    }
+    if (c.hasError('minlength')) {
+      return 'Please enter your full name';
+    }
+    if (c.hasError('pattern')) {
+      return name === 'pincode'
+        ? 'Enter a valid 6-digit PIN code'
+        : 'Enter a valid 10-digit Indian mobile number';
+    }
+    return 'Please check this field';
+  }
+
+  goToReview(): void {
+    this.form.markAllAsTouched();
+    if (this.form.invalid) {
+      // Bring the first problem into view rather than silently refusing.
+      document.querySelector('.is-invalid')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
+    this.serverError.set(null);
+    this.step.set('review');
+  }
+
+  placeOrder(): void {
+    if (this.submitting()) {
+      return;
+    }
+    this.submitting.set(true);
+    this.serverError.set(null);
+    this.fieldErrors.set({});
+
+    this.api.placeOrder({
+      items: this.cart.lines().map(l => ({ variantId: l.variantId, quantity: l.quantity })),
+      address: this.form.getRawValue(),
+      paymentMethod: this.payMethod(),
+      idempotencyKey: this.idempotencyKey,
+    }).subscribe({
+      next: order => {
+        this.cart.clear();
+        // Cashfree would be launched here once the gateway is activated.
+        this.router.navigate(['/order/confirmed', order.orderRef], {
+          state: { order },
+        });
+      },
+      error: err => {
+        const body = err.error as ApiError | undefined;
+        this.serverError.set(body?.message ?? 'We could not place your order. Please try again.');
+        if (body?.fieldErrors) {
+          this.fieldErrors.set(body.fieldErrors);
+          this.step.set('details');
+        }
+        this.submitting.set(false);
+      },
+    });
+  }
+
+  addressPreview(): string[] {
+    const v = this.form.getRawValue();
+    return [
+      v.fullName,
+      [v.houseNo, v.building].filter(Boolean).join(', '),
+      v.street,
+      v.area,
+      this.landmarkLine(v.landmark),
+      `${v.city}, ${v.district}`,
+      `${v.state} - ${v.pincode}`,
+    ].filter(Boolean);
+  }
+
+  /**
+   * Customers usually type the preposition themselves ("Near bus stand"), so
+   * prepending one unconditionally would read "Near Near bus stand" — the same
+   * duplication the shipping label had.
+   */
+  private landmarkLine(landmark: string): string {
+    const value = landmark.trim();
+    if (!value) {
+      return '';
+    }
+    const lower = value.toLowerCase();
+    const prefixes = ['near', 'opp', 'opposite', 'behind', 'beside', 'next to',
+                      'above', 'below', 'in front of'];
+    return prefixes.some(p => lower.startsWith(p)) ? value : 'Near ' + value;
+  }
+}

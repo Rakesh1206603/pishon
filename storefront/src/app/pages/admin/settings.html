@@ -1,0 +1,249 @@
+<h1 class="pagetitle">Business settings</h1>
+
+@if (flash()) { <div class="notice notice--info">{{ flash() }}</div> }
+@if (error()) { <div class="notice notice--err">{{ error() }}</div> }
+
+@if (loading()) {
+  <div class="skeleton" style="height:300px"></div>
+} @else if (s(); as v) {
+
+  <!-- go-live status -->
+  <section class="card golive" [class.golive--ok]="v.readyToGoLive">
+    <div class="card__body">
+      <div class="row row--between">
+        <div>
+          <h2>{{ v.readyToGoLive ? 'Ready to go live' : 'Setup incomplete' }}</h2>
+          <p class="small muted">
+            Payment mode is <strong>{{ v.paymentMode }}</strong>.
+            @if (!v.readyToGoLive) {
+              These are required by law and by the payment gateway's review.
+            }
+          </p>
+        </div>
+        <div class="actions">
+          <button class="btn btn--ghost btn--sm" [disabled]="busy() || v.paymentMode === 'TEST'"
+                  (click)="goLive('TEST')">Switch to test</button>
+          <button class="btn btn--primary btn--sm" [disabled]="busy() || !v.readyToGoLive || v.paymentMode === 'LIVE'"
+                  (click)="goLive('LIVE')">Go live</button>
+        </div>
+      </div>
+
+      @if (v.missingForGoLive.length) {
+        <ul class="blockers">
+          @for (b of v.missingForGoLive; track b) {
+            <li>{{ blockerLabels[b] ?? b }}</li>
+          }
+        </ul>
+      }
+    </div>
+  </section>
+
+  <!-- tabs -->
+  <div class="tabs">
+    <button [class.is-on]="tab() === 'business'" (click)="tab.set('business')">Business</button>
+    <button [class.is-on]="tab() === 'shipping'" (click)="tab.set('shipping')">Shipping</button>
+    <button [class.is-on]="tab() === 'payments'" (click)="tab.set('payments')">Payments &amp; alerts</button>
+    <button [class.is-on]="tab() === 'policies'" (click)="tab.set('policies')">Policies</button>
+  </div>
+
+  <section class="card">
+    <div class="card__body">
+
+      @if (tab() === 'business') {
+        <h2>Brand</h2>
+        <div class="logo">
+          <img [src]="v.logoPath || '/brand/logo-placeholder.svg'" alt="Current logo" />
+          <div>
+            <label class="btn btn--ghost btn--sm upload">
+              Upload logo
+              <input type="file" accept=".png,.jpg,.jpeg,.webp,.svg" (change)="uploadLogo($event)" hidden />
+            </label>
+            <p class="small muted">PNG, JPG, WEBP or SVG, up to 5&nbsp;MB.
+              This replaces the placeholder across the shop and on shipping labels.</p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Brand name</label>
+          <input class="input" [ngModel]="v.brandName" (ngModelChange)="set('brandName', $event)" />
+        </div>
+
+        <h2 class="mt">Contact</h2>
+        <div class="grid2">
+          <div class="field">
+            <label>Support phone <span class="req">*</span></label>
+            <input class="input" [ngModel]="v.supportPhone" (ngModelChange)="set('supportPhone', $event)"
+                   placeholder="10-digit number" />
+          </div>
+          <div class="field">
+            <label>WhatsApp number</label>
+            <input class="input" [ngModel]="v.whatsappNumber" (ngModelChange)="set('whatsappNumber', $event)" />
+          </div>
+          <div class="field">
+            <label>Business email <span class="req">*</span></label>
+            <input class="input" type="email" [ngModel]="v.businessEmail"
+                   (ngModelChange)="set('businessEmail', $event)" />
+          </div>
+          <div class="field">
+            <label>GSTIN</label>
+            <input class="input" [ngModel]="v.gstin" (ngModelChange)="set('gstin', $event)" />
+          </div>
+        </div>
+
+        <h2 class="mt">Registration</h2>
+        <div class="grid2">
+          <div class="field">
+            <label>AYUSH licence number <span class="req">*</span></label>
+            <input class="input" [ngModel]="v.ayushLicenceNo" (ngModelChange)="set('ayushLicenceNo', $event)" />
+            <p class="small muted">Shown in the footer and printed on labels.</p>
+          </div>
+          <div class="field">
+            <label>Udyam number</label>
+            <input class="input" [ngModel]="v.udyamNumber" (ngModelChange)="set('udyamNumber', $event)" />
+          </div>
+        </div>
+
+        <h2 class="mt">Address</h2>
+        <div class="field">
+          <label>Address line 1</label>
+          <input class="input" [ngModel]="v.businessAddressLine1"
+                 (ngModelChange)="set('businessAddressLine1', $event)" />
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <label>City</label>
+            <input class="input" [ngModel]="v.businessCity" (ngModelChange)="set('businessCity', $event)" />
+          </div>
+          <div class="field">
+            <label>District</label>
+            <input class="input" [ngModel]="v.businessDistrict" (ngModelChange)="set('businessDistrict', $event)" />
+          </div>
+          <div class="field">
+            <label>State</label>
+            <input class="input" [ngModel]="v.businessState" (ngModelChange)="set('businessState', $event)" />
+          </div>
+          <div class="field">
+            <label>PIN code</label>
+            <input class="input" [ngModel]="v.businessPincode" (ngModelChange)="set('businessPincode', $event)" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Sender address for parcels <span class="req">*</span></label>
+          <textarea class="input" rows="3" [ngModel]="v.senderAddress"
+                    (ngModelChange)="set('senderAddress', $event)"
+                    placeholder="Printed as the From block on every shipping label"></textarea>
+        </div>
+      }
+
+      @if (tab() === 'shipping') {
+        <h2>Delivery charges</h2>
+        <div class="grid2">
+          <div class="field">
+            <label>Flat delivery charge (&#8377;)</label>
+            <input class="input" type="number" step="1" [ngModel]="rupees(v.flatShippingPaise)"
+                   (ngModelChange)="setRupees('flatShippingPaise', $event)" />
+          </div>
+          <div class="field">
+            <label>Free delivery above (&#8377;)</label>
+            <input class="input" type="number" step="1" [ngModel]="rupees(v.freeShippingAbovePaise)"
+                   (ngModelChange)="setRupees('freeShippingAbovePaise', $event)" />
+          </div>
+          <div class="field">
+            <label>Extra fee on COD orders (&#8377;)</label>
+            <input class="input" type="number" step="1" [ngModel]="rupees(v.codExtraFeePaise)"
+                   (ngModelChange)="setRupees('codExtraFeePaise', $event)" />
+            <p class="small muted">Couriers usually charge you a COD handling fee. Set 0 to absorb it.</p>
+          </div>
+        </div>
+      }
+
+      @if (tab() === 'payments') {
+        <h2>Payment methods</h2>
+        <label class="toggle">
+          <input type="checkbox" [checked]="v.codEnabled"
+                 (change)="set('codEnabled', $any($event.target).checked)" />
+          <span><strong>Cash on delivery</strong>
+            <em class="small muted">Needs no gateway. Works today.</em></span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" [checked]="v.upiManualEnabled"
+                 (change)="set('upiManualEnabled', $any($event.target).checked)" />
+          <span><strong>Direct UPI with manual verification</strong>
+            <em class="small muted">Zero fees. You confirm each payment against your bank.</em></span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" [checked]="v.cashfreeEnabled"
+                 (change)="set('cashfreeEnabled', $any($event.target).checked)" />
+          <span><strong>Cashfree gateway</strong>
+            <em class="small muted">Cards, net banking and UPI. Needs CASHFREE_CLIENT_ID and
+              CASHFREE_CLIENT_SECRET set on the server, and an activated account.</em></span>
+        </label>
+
+        <h2 class="mt">New-order alerts</h2>
+        <label class="toggle">
+          <input type="checkbox" [checked]="v.notifySound"
+                 (change)="set('notifySound', $any($event.target).checked)" />
+          <span><strong>Sound in the dashboard</strong>
+            <em class="small muted">Free. Browsers block it until you interact with the page.</em></span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" [checked]="v.notifyEmail"
+                 (change)="set('notifyEmail', $any($event.target).checked)" />
+          <span><strong>Email</strong>
+            <em class="small muted">Not yet connected. Needs a free Brevo or Resend key on the server.</em></span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" [checked]="v.notifyBrowserPush"
+                 (change)="set('notifyBrowserPush', $any($event.target).checked)" />
+          <span><strong>Browser push</strong>
+            <em class="small muted">Not yet connected. Free, but needs VAPID keys on the server.</em></span>
+        </label>
+        <div class="notice notice--warn small">
+          WhatsApp alerts are deliberately absent: the WhatsApp Business API bills
+          per conversation. The free alternative is a wa.me link, which is manual.
+        </div>
+      }
+
+      @if (tab() === 'policies') {
+        <p class="small muted">
+          All four are required before going live, and the payment gateway's review
+          checks that they exist.
+        </p>
+        <div class="field">
+          <label>About us <span class="req">*</span></label>
+          <textarea class="input" rows="5" [ngModel]="v.aboutUs"
+                    (ngModelChange)="set('aboutUs', $event)"
+                    placeholder="Who you are, what you make, and where. Cashfree's review looks for this page."></textarea>
+        </div>
+        <div class="field">
+          <label>Shipping policy <span class="req">*</span></label>
+          <textarea class="input" rows="4" [ngModel]="v.shippingPolicy"
+                    (ngModelChange)="set('shippingPolicy', $event)"
+                    placeholder="Dispatch time, delivery estimate, charges"></textarea>
+        </div>
+        <div class="field">
+          <label>Return &amp; refund policy <span class="req">*</span></label>
+          <textarea class="input" rows="4" [ngModel]="v.returnPolicy"
+                    (ngModelChange)="set('returnPolicy', $event)"
+                    placeholder="Your window and process"></textarea>
+        </div>
+        <div class="field">
+          <label>Privacy policy <span class="req">*</span></label>
+          <textarea class="input" rows="4" [ngModel]="v.privacyPolicy"
+                    (ngModelChange)="set('privacyPolicy', $event)"></textarea>
+        </div>
+        <div class="field">
+          <label>Terms &amp; conditions <span class="req">*</span></label>
+          <textarea class="input" rows="4" [ngModel]="v.termsAndConditions"
+                    (ngModelChange)="set('termsAndConditions', $event)"></textarea>
+        </div>
+      }
+
+      <div class="savebar">
+        <button class="btn btn--primary" [disabled]="busy()" (click)="save()">
+          {{ busy() ? 'Saving...' : 'Save settings' }}
+        </button>
+      </div>
+    </div>
+  </section>
+}

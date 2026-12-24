@@ -1,0 +1,216 @@
+<h1 class="pagetitle">Parcels to pack</h1>
+
+@if (flash()) { <div class="notice notice--info">{{ flash() }}</div> }
+@if (error()) { <div class="notice notice--err">{{ error() }}</div> }
+
+@if (loading()) {
+  <div class="skeleton" style="height:200px"></div>
+} @else if (!rows().length) {
+  <div class="card"><div class="card__body center muted">
+    Nothing waiting to be packed. Confirm a new order to see it here.
+  </div></div>
+} @else {
+  <div class="bar card">
+    <div class="card__body barrow">
+      <label class="chk">
+        <input type="checkbox" [checked]="allSelected()" (change)="toggleAll()" />
+        <span>Select all ({{ rows().length }})</span>
+      </label>
+      <span class="grow"></span>
+      <span class="small muted">{{ selected().size }} selected</span>
+      <button class="btn btn--ghost btn--sm" [disabled]="!selected().size"
+              (click)="printSelected('4x6')">Print 4&times;6 labels</button>
+      <button class="btn btn--ghost btn--sm" [disabled]="!selected().size"
+              (click)="printSelected('a4')">Print on A4</button>
+    </div>
+  </div>
+
+  <div class="stack">
+    @for (r of rows(); track r.orderId) {
+      <div class="card parcel" [class.is-open]="openId() === r.orderId">
+        <div class="card__body">
+          <div class="prow">
+            <label class="chk">
+              <input type="checkbox" [checked]="selected().has(r.orderId)"
+                     (change)="toggleSelect(r.orderId)" />
+            </label>
+
+            <div class="prow__id">
+              <a [routerLink]="['/admin/orders', r.orderId]" class="ref">{{ r.orderRef }}</a>
+              <span class="small muted">{{ r.placedAt }}</span>
+            </div>
+
+            <div class="prow__cust">
+              <strong class="small">{{ r.customerName }}</strong>
+              <span class="small muted">{{ r.city }}, {{ r.state }} &middot; {{ r.pincode }}</span>
+            </div>
+
+            <span class="pill">{{ label(r.fulfilmentStatus) }}</span>
+
+            <div class="prow__pay">
+              @if (r.codAmountPaise > 0) {
+                <span class="badge badge--out">COD {{ r.codAmountPaise | money }}</span>
+              } @else {
+                <span class="badge badge--stock">Prepaid</span>
+              }
+            </div>
+
+            <span class="small muted">{{ r.units }} unit{{ r.units === 1 ? '' : 's' }}</span>
+
+            @if (r.checklistComplete) {
+              <span class="badge badge--stock">Packed</span>
+            } @else {
+              <span class="badge badge--low">Not packed</span>
+            }
+
+            <button class="btn btn--ghost btn--sm" (click)="toggleRow(r)">
+              {{ openId() === r.orderId ? 'Close' : 'Pack' }}
+            </button>
+          </div>
+
+          @if (openId() === r.orderId) {
+            <div class="pack fade-in">
+              @if (detail(); as d) {
+                <div class="pack__grid">
+                  <!-- what to pack -->
+                  <section>
+                    <h3>Pack these</h3>
+                    @for (i of d.items; track i.sku) {
+                      <div class="item">
+                        <span class="qty">{{ i.quantity }}&times;</span>
+                        <div>
+                          <strong class="small">{{ i.productName }}</strong>
+                          <span class="small muted">{{ i.packSizeMl }} ml &middot; {{ i.sku }}</span>
+                        </div>
+                      </div>
+                    }
+
+                    <h3 class="mt">Ship to</h3>
+                    <address class="addr">{{ d.address.labelBlock }}</address>
+                    <div class="small"><strong>{{ d.address.mobile }}</strong></div>
+                    @if (d.address.deliveryInstructions) {
+                      <p class="small muted">Note: {{ d.address.deliveryInstructions }}</p>
+                    }
+                    <div class="actions mt">
+                      <button class="btn btn--ghost btn--sm"
+                              (click)="printOne(r.orderId, '4x6')">Print 4&times;6 label</button>
+                      <button class="btn btn--ghost btn--sm"
+                              (click)="printOne(r.orderId, 'a4')">Print on A4</button>
+                    </div>
+                  </section>
+
+                  <!-- checklist -->
+                  <section>
+                    <h3>Packing checklist</h3>
+                    <label class="chkrow">
+                      <input type="checkbox" [checked]="checklist().quantityVerified"
+                             (change)="setCheck('quantityVerified', $any($event.target).checked)" />
+                      <span>Product quantity verified</span>
+                    </label>
+                    <label class="chkrow">
+                      <input type="checkbox" [checked]="checklist().capAndSealChecked"
+                             (change)="setCheck('capAndSealChecked', $any($event.target).checked)" />
+                      <span>Bottle cap and seal checked</span>
+                    </label>
+                    <label class="chkrow">
+                      <input type="checkbox" [checked]="checklist().safelyPacked"
+                             (change)="setCheck('safelyPacked', $any($event.target).checked)" />
+                      <span>Product safely packed</span>
+                    </label>
+                    <label class="chkrow">
+                      <input type="checkbox" [checked]="checklist().labelAttached"
+                             (change)="setCheck('labelAttached', $any($event.target).checked)" />
+                      <span>Shipping label attached</span>
+                    </label>
+                    <label class="chkrow">
+                      <input type="checkbox" [checked]="checklist().pickupCompleted"
+                             (change)="setCheck('pickupCompleted', $any($event.target).checked)" />
+                      <span>Courier pickup completed</span>
+                    </label>
+
+                    @if (!checklistDone()) {
+                      <p class="small muted">
+                        The first four must be ticked before this parcel can be marked
+                        ready to dispatch.
+                      </p>
+                    }
+                    <button class="btn btn--ghost btn--sm" [disabled]="busy()"
+                            (click)="saveChecklist()">Save checklist</button>
+                  </section>
+
+                  <!-- courier -->
+                  <section>
+                    <h3>Courier and parcel</h3>
+                    <div class="field">
+                      <label>Courier company</label>
+                      <input class="input" [ngModel]="shipment().courierName"
+                             (ngModelChange)="setShip('courierName', $event)"
+                             placeholder="e.g. Delhivery, DTDC, India Post" />
+                    </div>
+                    <div class="field">
+                      <label>AWB / tracking number</label>
+                      <input class="input" [ngModel]="shipment().awbNumber"
+                             (ngModelChange)="setShip('awbNumber', $event)"
+                             placeholder="From the courier's docket" />
+                      <p class="small muted">Copy this from the courier. Never make one up.</p>
+                    </div>
+                    <div class="field">
+                      <label>Courier tracking link</label>
+                      <input class="input" [ngModel]="shipment().courierTrackingUrl"
+                             (ngModelChange)="setShip('courierTrackingUrl', $event)"
+                             placeholder="https://..." />
+                    </div>
+                    <div class="grid2">
+                      <div class="field">
+                        <label>Weight (grams)</label>
+                        <input class="input" type="number" [ngModel]="shipment().weightGrams"
+                               (ngModelChange)="setShip('weightGrams', $event)" />
+                      </div>
+                      <div class="field">
+                        <label>Dispatch date</label>
+                        <input class="input" type="date" [ngModel]="shipment().dispatchDate"
+                               (ngModelChange)="setShip('dispatchDate', $event)" />
+                      </div>
+                    </div>
+                    <div class="dims">
+                      <div class="field">
+                        <label>L (cm)</label>
+                        <input class="input" type="number" [ngModel]="shipment().lengthCm"
+                               (ngModelChange)="setShip('lengthCm', $event)" />
+                      </div>
+                      <div class="field">
+                        <label>W (cm)</label>
+                        <input class="input" type="number" [ngModel]="shipment().widthCm"
+                               (ngModelChange)="setShip('widthCm', $event)" />
+                      </div>
+                      <div class="field">
+                        <label>H (cm)</label>
+                        <input class="input" type="number" [ngModel]="shipment().heightCm"
+                               (ngModelChange)="setShip('heightCm', $event)" />
+                      </div>
+                    </div>
+                    <button class="btn btn--ghost btn--sm" [disabled]="busy()"
+                            (click)="saveShipment()">Save courier details</button>
+                  </section>
+                </div>
+
+                <div class="advance">
+                  @for (s of d.allowedNext; track s) {
+                    <button class="btn btn--sm"
+                            [class.btn--primary]="s !== 'CANCELLED'"
+                            [class.btn--ghost]="s === 'CANCELLED'"
+                            [disabled]="busy()" (click)="advance(s)">
+                      Save &amp; mark {{ label(s) }}
+                    </button>
+                  }
+                </div>
+              } @else {
+                <div class="skeleton" style="height:160px"></div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+}

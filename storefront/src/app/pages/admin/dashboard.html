@@ -1,0 +1,157 @@
+<h1 class="pagetitle">Dashboard</h1>
+
+@if (loading()) {
+  <div class="skeleton" style="height:140px"></div>
+} @else if (failed()) {
+  <div class="notice notice--err">Could not load dashboard data.</div>
+} @else if (stats(); as s) {
+
+  <!-- headline figures -->
+  <div class="tiles">
+    <div class="tile tile--hero">
+      <span class="tile__k">Total sales</span>
+      <strong class="tile__v">{{ s.totalSalesPaise | money }}</strong>
+      <span class="tile__s">{{ s.salesTodayPaise | money }} today &middot; {{ s.ordersToday }} orders</span>
+    </div>
+    <div class="tile">
+      <span class="tile__k">Orders</span>
+      <strong class="tile__v">{{ s.totalOrders }}</strong>
+      <span class="tile__s">{{ s.paidOrders }} paid &middot; {{ s.unpaidOrders }} unpaid</span>
+    </div>
+    <div class="tile">
+      <span class="tile__k">COD to collect</span>
+      <strong class="tile__v">{{ s.codPendingPaise | money }}</strong>
+      <span class="tile__s">on undelivered parcels</span>
+    </div>
+    <div class="tile" [class.tile--alert]="s.awaitingUpiVerification > 0">
+      <span class="tile__k">UPI to verify</span>
+      <strong class="tile__v">{{ s.awaitingUpiVerification }}</strong>
+      <span class="tile__s">check bank before dispatch</span>
+    </div>
+  </div>
+
+  <!-- pipeline -->
+  <section class="card block">
+    <div class="card__body">
+      <h2>Fulfilment pipeline</h2>
+      <div class="pipe">
+        <a routerLink="/admin/orders" [queryParams]="{status:'NEW_ORDER'}" class="pipe__i" [class.is-hot]="s.newOrders>0">
+          <strong>{{ s.newOrders }}</strong><span>New</span></a>
+        <a routerLink="/admin/orders" [queryParams]="{status:'CONFIRMED'}" class="pipe__i">
+          <strong>{{ s.confirmed }}</strong><span>Confirmed</span></a>
+        <a routerLink="/admin/orders" [queryParams]="{status:'PACKING'}" class="pipe__i">
+          <strong>{{ s.packing }}</strong><span>Packing</span></a>
+        <a routerLink="/admin/orders" [queryParams]="{status:'READY_TO_DISPATCH'}" class="pipe__i">
+          <strong>{{ s.readyToDispatch }}</strong><span>Ready</span></a>
+        <a routerLink="/admin/orders" [queryParams]="{status:'SHIPPED'}" class="pipe__i">
+          <strong>{{ s.shipped }}</strong><span>Shipped</span></a>
+        <a routerLink="/admin/orders" [queryParams]="{status:'OUT_FOR_DELIVERY'}" class="pipe__i">
+          <strong>{{ s.outForDelivery }}</strong><span>Out</span></a>
+        <a routerLink="/admin/orders" [queryParams]="{status:'DELIVERED'}" class="pipe__i">
+          <strong>{{ s.delivered }}</strong><span>Delivered</span></a>
+        <a routerLink="/admin/orders" [queryParams]="{status:'CANCELLED'}" class="pipe__i pipe__i--bad">
+          <strong>{{ s.cancelled }}</strong><span>Cancelled</span></a>
+        <a routerLink="/admin/orders" [queryParams]="{status:'RETURNED'}" class="pipe__i pipe__i--bad">
+          <strong>{{ s.returned }}</strong><span>Returned</span></a>
+      </div>
+    </div>
+  </section>
+
+  <div class="cols">
+    <!-- sales chart: one measure, one hue, no legend needed -->
+    <section class="card">
+      <div class="card__body">
+        <div class="row row--between">
+          <h2>Sales, last 14 days</h2>
+          <button class="link-btn small" (click)="showTable.set(!showTable())">
+            {{ showTable() ? 'Show chart' : 'Show table' }}
+          </button>
+        </div>
+
+        @if (!hasAnySales()) {
+          <p class="muted small">No paid orders in this period yet.</p>
+        } @else if (showTable()) {
+          <table class="tbl small">
+            <thead><tr><th>Day</th><th class="num">Orders</th><th class="num">Sales</th></tr></thead>
+            <tbody>
+              @for (p of s.daily; track p.label) {
+                <tr><td>{{ p.label }}</td><td class="num">{{ p.orders }}</td>
+                    <td class="num">{{ p.salesPaise | money }}</td></tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <figure class="chart">
+            <svg [attr.viewBox]="'0 0 ' + chartW + ' ' + chartH" role="img"
+                 aria-label="Daily sales for the last 14 days" (mouseleave)="hovered.set(null)">
+              @for (g of gridlines(); track g.y) {
+                <line [attr.x1]="padL" [attr.x2]="chartW - padL" [attr.y1]="g.y" [attr.y2]="g.y"
+                      stroke="var(--cream-200)" stroke-width="1" />
+              }
+              <line [attr.x1]="padL" [attr.x2]="chartW - padL" [attr.y1]="plotH()" [attr.y2]="plotH()"
+                    stroke="var(--cream-300)" stroke-width="1" />
+
+              @for (b of bars(); track b.label) {
+                <rect [attr.x]="b.slotX" y="0" [attr.width]="b.slotW" [attr.height]="plotH()"
+                      fill="transparent" (mouseenter)="hovered.set(b.i)" />
+                <rect [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.h"
+                      rx="4" class="bar" [class.is-hover]="hovered() === b.i" />
+                @if (showLabel(b.i)) {
+                  <text [attr.x]="b.cx" [attr.y]="chartH - 8" text-anchor="middle"
+                        class="axis">{{ b.label }}</text>
+                }
+                @if (b.isPeak) {
+                  <text [attr.x]="b.cx" [attr.y]="b.y - 7" text-anchor="middle"
+                        class="peak">{{ b.salesPaise | money }}</text>
+                }
+              }
+            </svg>
+
+            @if (hovered() !== null && bars()[hovered()!]; as b) {
+              <figcaption class="tip small">
+                <strong>{{ b.label }}</strong>
+                {{ b.salesPaise | money }} &middot; {{ b.orders }} order{{ b.orders === 1 ? '' : 's' }}
+              </figcaption>
+            }
+          </figure>
+          <p class="small muted">Paid orders only. Peak day labelled.</p>
+        }
+      </div>
+    </section>
+
+    <!-- stock -->
+    <section class="card">
+      <div class="card__body">
+        <h2>Stock</h2>
+        @if (!s.lowStock.length) {
+          <p class="small muted">No low-stock alerts. Everything is above its threshold.</p>
+        } @else {
+          @for (r of s.lowStock; track r.sku) {
+            <div class="stockrow">
+              <div>
+                <strong class="small">{{ r.productName }}</strong>
+                <span class="small muted">{{ r.packSizeMl }} ml &middot; {{ r.sku }}</span>
+              </div>
+              <span class="badge badge--low">{{ r.sellable }} left</span>
+            </div>
+          }
+        }
+
+        <h2 class="mt">Revenue by product</h2>
+        @if (!s.byProduct.length) {
+          <p class="small muted">No paid orders yet.</p>
+        } @else {
+          @for (p of s.byProduct; track p.productName) {
+            <div class="stockrow">
+              <div>
+                <strong class="small">{{ p.productName }}</strong>
+                <span class="small muted">{{ p.units }} units sold</span>
+              </div>
+              <strong class="small">{{ p.revenuePaise | money }}</strong>
+            </div>
+          }
+        }
+      </div>
+    </section>
+  </div>
+}

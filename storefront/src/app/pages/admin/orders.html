@@ -1,0 +1,78 @@
+<h1 class="pagetitle">Orders</h1>
+
+<div class="filters card">
+  <div class="card__body">
+    <div class="filters__row">
+      <input class="input" placeholder="Search order ID, name or mobile"
+             [ngModel]="q()" (ngModelChange)="q.set($event)" (keyup.enter)="applyFilters()" />
+
+      <select class="input" [ngModel]="status()" (ngModelChange)="status.set($event)">
+        <option value="">All parcel statuses</option>
+        @for (s of statuses; track s) { <option [value]="s">{{ label(s) }}</option> }
+      </select>
+
+      <select class="input" [ngModel]="paymentStatus()" (ngModelChange)="paymentStatus.set($event)">
+        <option value="">All payment statuses</option>
+        @for (s of payStatuses; track s) { <option [value]="s">{{ label(s) }}</option> }
+      </select>
+
+      <button class="btn btn--primary btn--sm" (click)="applyFilters()">Filter</button>
+      <button class="btn btn--ghost btn--sm" (click)="clearFilters()">Clear</button>
+    </div>
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="skeleton" style="height:220px"></div>
+} @else if (data(); as d) {
+  @if (!d.rows.length) {
+    <div class="card"><div class="card__body center muted">No orders match these filters.</div></div>
+  } @else {
+    <div class="card">
+      <div class="tablewrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>Order</th><th>Placed</th><th>Customer</th><th>Destination</th>
+              <th class="num">Units</th><th class="num">Total</th>
+              <th>Payment</th><th>Parcel</th><th>Courier</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of d.rows; track r.id) {
+              <tr>
+                <td><a [routerLink]="['/admin/orders', r.id]" class="ref">{{ r.orderRef }}</a></td>
+                <td class="small muted">{{ r.placedAt | date : 'd MMM, h:mm a' }}</td>
+                <td>
+                  <strong class="small">{{ r.customerName }}</strong><br />
+                  <span class="small muted">{{ r.customerMobile }}</span>
+                </td>
+                <td class="small">{{ r.city }}<br /><span class="muted">{{ r.state }}</span></td>
+                <td class="num">{{ r.units }}</td>
+                <td class="num"><strong>{{ r.totalPaise | money }}</strong></td>
+                <td>
+                  <span class="badge" [class]="'badge ' + payClass(r.paymentStatus)">{{ label(r.paymentStatus) }}</span>
+                  <br /><span class="small muted">{{ r.paymentMethod }}</span>
+                </td>
+                <td><span class="pill">{{ label(r.fulfilmentStatus) }}</span></td>
+                <td class="small">
+                  @if (r.awbNumber) {
+                    {{ r.courierName }}<br /><span class="muted">{{ r.awbNumber }}</span>
+                  } @else { <span class="muted">&mdash;</span> }
+                </td>
+                <td><a class="btn btn--ghost btn--sm" [routerLink]="['/admin/orders', r.id]">Open</a></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="pager">
+      <button class="btn btn--ghost btn--sm" (click)="turnPage(-1)" [disabled]="d.page === 0">Previous</button>
+      <span class="small muted">Page {{ d.page + 1 }} of {{ d.totalPages }} &middot; {{ d.totalElements }} orders</span>
+      <button class="btn btn--ghost btn--sm" (click)="turnPage(1)"
+              [disabled]="d.page >= d.totalPages - 1">Next</button>
+    </div>
+  }
+}

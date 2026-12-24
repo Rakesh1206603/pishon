@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img"
+     aria-label="Logo placeholder">
+  <!-- Deliberately a neutral placeholder, NOT an imitation of the Pishon mark.
+       Replace public/brand/logo.png with the original brand logo file. -->
+  <circle cx="60" cy="60" r="56" fill="none" stroke="#D5BA6B" stroke-width="3"
+          stroke-dasharray="7 6"/>
+  <text x="60" y="54" text-anchor="middle" font-family="Gill Sans, Calibri, sans-serif"
+        font-size="15" font-weight="700" fill="#14583A">LOGO</text>
+  <text x="60" y="74" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif"
+        font-size="9" fill="#6B736F">pending upload</text>
+</svg>

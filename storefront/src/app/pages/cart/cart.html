@@ -1,0 +1,106 @@
+<div class="wrap section">
+  <h1 [class.ta]="i18n.isTamil()">{{ i18n.t('cart.title') }}</h1>
+
+  @if (cart.isEmpty()) {
+    <div class="empty card">
+      <div class="card__body center">
+        <p class="muted">{{ i18n.t('cart.empty') }}</p>
+        <a class="btn btn--primary" routerLink="/">{{ i18n.t('cart.browse') }}</a>
+      </div>
+    </div>
+  } @else {
+    <div class="cart__grid">
+      <!-- lines -->
+      <div class="stack">
+        @for (l of cart.lines(); track l.variantId) {
+          <div class="line card fade-in">
+            <img class="line__img" [src]="l.imageUrl ?? '/art/bottle.svg'" [alt]="l.productName" />
+            <div class="line__body">
+              <h3><a [routerLink]="['/product', l.slug]">{{ l.productName }}</a></h3>
+              <p class="small muted">{{ l.packSizeMl }} ml &middot; {{ l.sku }}</p>
+              <p class="line__price">
+                {{ l.unitPricePaise | money }}
+                @if (l.mrpPaise > l.unitPricePaise) { <s class="muted small">{{ l.mrpPaise | money }}</s> }
+              </p>
+
+              <div class="line__controls">
+                <div class="qty">
+                  <button (click)="cart.setQuantity(l.variantId, l.quantity - 1)" aria-label="-">&minus;</button>
+                  <span>{{ l.quantity }}</span>
+                  <button (click)="cart.setQuantity(l.variantId, l.quantity + 1)"
+                          [disabled]="l.quantity >= l.maxQty" aria-label="+">+</button>
+                </div>
+                <button class="link-btn small" (click)="cart.remove(l.variantId)">
+                  {{ i18n.t('cart.remove') }}
+                </button>
+              </div>
+
+              @if (l.quantity >= l.maxQty) {
+                <p class="small muted">{{ i18n.t('cart.maxAvailable', { n: l.maxQty }) }}</p>
+              }
+            </div>
+            <div class="line__total">{{ l.unitPricePaise * l.quantity | money }}</div>
+          </div>
+        }
+      </div>
+
+      <!-- summary -->
+      <aside class="card summary">
+        <div class="card__body">
+          <h3>{{ i18n.t('cart.summary') }}</h3>
+
+          <div class="srow"><span>{{ i18n.t('cart.subtotal') }}</span>
+            <span>{{ cart.subtotalPaise() | money }}</span></div>
+
+          @if (cart.savingsPaise() > 0) {
+            <div class="srow srow--save"><span>{{ i18n.t('cart.youSave') }}</span>
+              <span>&minus;{{ cart.savingsPaise() | money }}</span></div>
+          }
+
+          @if (discountPaise() > 0) {
+            <div class="srow srow--save">
+              <span>{{ i18n.t('cart.coupon') }} {{ appliedCode() }}</span>
+              <span>&minus;{{ discountPaise() | money }}</span>
+            </div>
+          }
+
+          <div class="srow">
+            <span>{{ i18n.t('cart.delivery') }}</span>
+            <span>{{ shippingPaise() === 0 ? i18n.t('cart.free') : (shippingPaise() | money) }}</span>
+          </div>
+
+          <div class="srow srow--total"><span>{{ i18n.t('cart.total') }}</span>
+            <span>{{ totalPaise() | money }}</span></div>
+          <p class="small muted">{{ i18n.t('cart.inclGst') }}</p>
+
+          <!-- coupon -->
+          <div class="coupon">
+            <label class="small" for="coupon">{{ i18n.t('cart.coupon') }}</label>
+            <div class="coupon__row">
+              <input id="coupon" class="input" [ngModel]="couponInput()"
+                     (ngModelChange)="couponInput.set($event)"
+                     [placeholder]="i18n.t('cart.couponPlaceholder')"
+                     [disabled]="couponValid()" />
+              @if (couponValid()) {
+                <button class="btn btn--ghost btn--sm" (click)="clearCoupon()">
+                  {{ i18n.t('cart.remove') }}</button>
+              } @else {
+                <button class="btn btn--ghost btn--sm" (click)="applyCoupon()"
+                        [disabled]="checking() || !couponInput().trim()">
+                  {{ checking() ? i18n.t('cart.checking') : i18n.t('cart.apply') }}
+                </button>
+              }
+            </div>
+            @if (couponMessage()) {
+              <p class="small" [class.ok]="couponValid()" [class.err]="!couponValid()">
+                {{ couponMessage() }}</p>
+            }
+          </div>
+
+          <a class="btn btn--primary btn--block" routerLink="/checkout">{{ i18n.t('cart.checkout') }}</a>
+          <a class="btn btn--ghost btn--block" routerLink="/">{{ i18n.t('cart.continue') }}</a>
+        </div>
+      </aside>
+    </div>
+  }
+</div>

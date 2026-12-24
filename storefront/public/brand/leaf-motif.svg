@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 300" aria-hidden="true">
+  <!-- Decorative botanical sprig, echoing the leaf in the Pishon mark. -->
+  <g fill="none" stroke="#14583A" stroke-width="2.2" stroke-linecap="round">
+    <path d="M110 288V36"/>
+    <path d="M110 92c-30-6-52-26-58-56 32-2 54 18 58 56z"/>
+    <path d="M110 92c30-6 52-26 58-56-32-2-54 18-58 56z"/>
+    <path d="M110 160c-30-6-52-26-58-56 32-2 54 18 58 56z"/>
+    <path d="M110 160c30-6 52-26 58-56-32-2-54 18-58 56z"/>
+    <path d="M110 228c-26-5-45-23-50-49 28-2 47 16 50 49z"/>
+    <path d="M110 228c26-5 45-23 50-49-28-2-47 16-50 49z"/>
+  </g>
+</svg>

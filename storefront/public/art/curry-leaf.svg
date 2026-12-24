@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 220" role="img" aria-label="Curry leaf sprig">
+  <path d="M65 216V40" stroke="#14432B" stroke-width="5" stroke-linecap="round"/>
+  <g fill="#1B6340">
+    <path d="M65 14c13 12 18 26 13 38-13-5-19-20-13-38z"/>
+    <path d="M62 62C44 60 32 50 30 34c17-3 30 8 32 28zM68 62c18-2 30-12 32-28-17-3-30 8-32 28z"/>
+    <path d="M62 110c-20-2-33-13-35-30 19-3 33 9 35 30zM68 110c20-2 33-13 35-30-19-3-33 9-35 30z"/>
+    <path d="M62 158c-18-2-30-12-32-27 17-3 30 8 32 27zM68 158c18-2 30-12 32-27-17-3-30 8-32 27z"/>
+  </g>
+  <g stroke="#14432B" stroke-width="2" opacity=".5" fill="none">
+    <path d="M62 62 36 40M68 62 94 40M62 110 34 88M68 110 96 88M62 158 38 137M68 158 92 137"/>
+  </g>
+</svg>

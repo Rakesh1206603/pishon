@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 140" role="img" aria-label="Almonds">
+  <g fill="#8A5429">
+    <path d="M78 134c-26-10-44-38-44-72 0-22 8-40 20-50 18 14 30 42 30 72 0 20-2 38-6 50z"/>
+    <path d="M92 134c26-10 44-38 44-72 0-22-8-40-20-50-18 14-30 42-30 72 0 20 2 38 6 50z"/>
+  </g>
+  <g stroke="#A86A37" stroke-width="3" stroke-linecap="round" fill="none" opacity=".85">
+    <path d="M58 36c-8 20-10 48-4 72"/>
+    <path d="M70 32c-6 22-7 50-2 74"/>
+    <path d="M112 36c8 20 10 48 4 72"/>
+    <path d="M100 32c6 22 7 50 2 74"/>
+  </g>
+</svg>

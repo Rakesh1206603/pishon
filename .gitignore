@@ -1,0 +1,34 @@
+# ===========================================================================
+# Repository-wide ignores. The secrets block is the important part: this
+# repository goes to GitHub so Render and Cloudflare can build from it.
+# ===========================================================================
+
+# --- secrets: never commit these ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+secrets.json
+
+# --- runtime data that must not be versioned ---
+uploads/
+backend/uploads/
+logs/
+backend/logs/
+*.log
+
+# --- build output ---
+target/
+dist/
+.angular/
+node_modules/
+
+# --- editors and OS ---
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
