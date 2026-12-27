@@ -1,16 +1,17 @@
-# Multi-stage so the shipped image carries a JRE, not the whole JDK and
-# Maven cache. Matters on Render's free tier, which has 512 MB of RAM.
+# Uses the official Maven image rather than the Maven wrapper. The wrapper has
+# to download Maven itself at build time, which is one more network call that
+# can fail; this image already has it.
 
-FROM eclipse-temurin:21-jdk AS build
+FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /app
 
-# Dependencies first, so a source-only change does not re-download Maven.
-COPY .mvn/ .mvn/
-COPY mvnw pom.xml ./
-RUN chmod +x mvnw && ./mvnw -B dependency:go-offline
-
+COPY pom.xml .
 COPY src ./src
-RUN ./mvnw -B clean package -DskipTests
+
+# Built in one step. An earlier version ran dependency:go-offline first to cache
+# layers, but that goal resolves provided- and optional-scoped artifacts badly
+# with Spring Boot and fails the build for no real benefit here.
+RUN mvn -B clean package -DskipTests
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
@@ -24,5 +25,5 @@ COPY --from=build /app/target/*.jar app.jar
 EXPOSE 8080
 
 # MaxRAMPercentage keeps the heap inside the container limit; without it the
-# JVM sizes against the host and gets OOM-killed on a small instance.
+# JVM sizes against the host and gets OOM-killed on Render's 512 MB instance.
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=70", "-XX:+UseSerialGC", "-jar", "app.jar"]

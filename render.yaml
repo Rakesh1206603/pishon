@@ -10,8 +10,11 @@ services:
     runtime: docker
     plan: free
     region: singapore          # closest Render region to Tamil Nadu
-    rootDir: backend
-    dockerfilePath: ./Dockerfile
+    # No rootDir: both paths are given from the repository root so there is no
+    # ambiguity about what they are relative to. The build context is backend/,
+    # so the Dockerfile's "COPY pom.xml ." picks up backend/pom.xml.
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
     healthCheckPath: /actuator/health
     autoDeploy: true
 
