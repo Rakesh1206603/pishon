@@ -5,14 +5,19 @@ import in.pishon.shop.domain.ShopOrder;
 import in.pishon.shop.domain.enums.FulfilmentStatus;
 import in.pishon.shop.domain.enums.PaymentStatus;
 import in.pishon.shop.repo.*;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Predicate;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -47,9 +52,10 @@ public class AdminOrderController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
 
-        Page<ShopOrder> result = orders.search(
-                q == null || q.isBlank() ? null : q.trim(),
-                status, paymentStatus, PageRequest.of(page, Math.min(size, 100)));
+        Page<ShopOrder> result = orders.findAll(
+                filter(q, status, paymentStatus),
+                PageRequest.of(page, Math.min(size, 100),
+                        Sort.by(Sort.Direction.DESC, "placedAt")));
 
         List<OrderRow> rows = result.getContent().stream()
                 .map(o -> OrderRow.of(o, shipments.findByOrderId(o.getId()).orElse(null)))
@@ -61,6 +67,38 @@ public class AdminOrderController {
                 "size", result.getSize(),
                 "totalElements", result.getTotalElements(),
                 "totalPages", result.getTotalPages());
+    }
+
+    /**
+     * Only the predicates actually supplied are added, so a blank filter never
+     * sends a null bind parameter to the database. PostgreSQL cannot infer the
+     * type of such a parameter and previously failed the whole query with
+     * "function lower(bytea) does not exist".
+     */
+    private Specification<ShopOrder> filter(String q, FulfilmentStatus status,
+                                            PaymentStatus paymentStatus) {
+        return (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+
+            if (status != null) {
+                predicates.add(cb.equal(root.get("fulfilmentStatus"), status));
+            }
+            if (paymentStatus != null) {
+                predicates.add(cb.equal(root.get("paymentStatus"), paymentStatus));
+            }
+            if (q != null && !q.isBlank()) {
+                String like = "%" + q.trim().toLowerCase() + "%";
+                Join<Object, Object> address = root.join("address");
+                predicates.add(cb.or(
+                        cb.like(cb.lower(root.get("orderRef")), like),
+                        cb.like(cb.lower(address.get("fullName")), like),
+                        cb.like(address.get("mobile"), like)));
+            }
+
+            return predicates.isEmpty()
+                    ? cb.conjunction()
+                    : cb.and(predicates.toArray(new Predicate[0]));
+        };
     }
 
     @GetMapping("/{id}")

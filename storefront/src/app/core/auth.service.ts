@@ -25,7 +25,15 @@ export class AuthService {
 
   readonly user = this._user.asReadonly();
   readonly isLoggedIn = computed(() => !!this._token());
-  readonly isOwner = computed(() => this._user()?.role === 'ROLE_OWNER');
+  /**
+   * The login response reports the role as "OWNER" while the JWT scope claim
+   * carries "ROLE_OWNER". Accepting both stops the owner being treated as
+   * staff and losing Products, Reports and Settings from the menu.
+   */
+  readonly isOwner = computed(() => {
+    const role = this._user()?.role ?? '';
+    return role === 'OWNER' || role === 'ROLE_OWNER';
+  });
 
   token(): string | null {
     return this._token();
