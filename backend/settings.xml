@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Maven settings used only inside the Docker build.
+
+  Render's build machines share egress IPs with every other customer, so
+  Maven Central frequently answers them with HTTP 429 (Too Many Requests)
+  and the build dies before it resolves a single artifact.
+
+  Google mirrors the whole of Maven Central on Cloud Storage, with the same
+  content and no such throttling. Pointing "central" at that mirror makes the
+  build deterministic rather than dependent on how busy Central is.
+-->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.0.0
+                              https://maven.apache.org/xsd/settings-1.0.0.xsd">
+
+  <mirrors>
+    <mirror>
+      <id>google-maven-central</id>
+      <name>Maven Central mirror on Google Cloud Storage</name>
+      <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+      <mirrorOf>central</mirrorOf>
+    </mirror>
+  </mirrors>
+
+</settings>
