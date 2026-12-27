@@ -8,6 +8,8 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @RestController
 public class CheckoutController {
 
@@ -30,6 +32,16 @@ public class CheckoutController {
     public ResponseEntity<Void> submitUtr(@Valid @RequestBody UtrSubmission submission) {
         checkout.submitUtr(submission);
         return ResponseEntity.accepted().build();
+    }
+
+    /**
+     * Second confirmation path for a gateway payment, used by the processing
+     * page. The server asks Cashfree itself, so a customer cannot assert that
+     * they paid. Authorised by the order's private tracking token.
+     */
+    @PostMapping("/api/checkout/reconcile/{trackingToken}")
+    public Map<String, String> reconcile(@PathVariable String trackingToken) {
+        return Map.of("paymentStatus", checkout.reconcileWithGateway(trackingToken));
     }
 
     @PostMapping("/api/coupons/validate")

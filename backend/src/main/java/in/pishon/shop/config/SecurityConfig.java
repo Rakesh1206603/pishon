@@ -36,6 +36,8 @@ public class SecurityConfig {
                         // --- public storefront ---
                         .requestMatchers(HttpMethod.GET, "/api/products/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/settings/public").permitAll()
+                        // Includes /api/checkout/reconcile/{token}, which is
+                        // authorised by the order's private tracking token.
                         .requestMatchers(HttpMethod.POST, "/api/checkout/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/coupons/validate").permitAll()
                         // Reviews: reading is public; writing is authorised by the

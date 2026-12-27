@@ -151,6 +151,68 @@ public class CheckoutService {
         }
     }
 
+    /**
+     * Asks Cashfree directly what happened to an order, and applies the answer.
+     *
+     * <p>Webhooks can be delayed, mis-configured or lost, and a customer whose
+     * money has left their account should not be stranded because of it. This
+     * is a second, independent confirmation path: the server asks Cashfree
+     * using its own credentials, so nothing the browser sends is trusted. The
+     * amount is still re-checked against our own record before anything is
+     * marked paid.
+     *
+     * <p>Authorised by the order's private tracking token.
+     */
+    @Transactional
+    public String reconcileWithGateway(String trackingToken) {
+        ShopOrder order = orders.findByTrackingToken(trackingToken)
+                .orElseThrow(() -> new IllegalArgumentException("Unknown order"));
+
+        if (order.getPaymentMethod() != PaymentMethod.CASHFREE
+                || order.getPaymentStatus() == PaymentStatus.PAID
+                || !cashfreeProps.isConfigured()) {
+            return order.getPaymentStatus().name();
+        }
+
+        CashfreeOrderStatus status;
+        try {
+            status = cashfree.get()
+                    .uri("/orders/{ref}", order.getOrderRef())
+                    .retrieve()
+                    .body(CashfreeOrderStatus.class);
+        } catch (Exception e) {
+            log.warn("Could not reconcile {} with Cashfree: {}", order.getOrderRef(), e.getMessage());
+            return order.getPaymentStatus().name();
+        }
+
+        if (status == null || status.orderStatus() == null) {
+            return order.getPaymentStatus().name();
+        }
+
+        switch (status.orderStatus()) {
+            case "PAID" -> {
+                long paidPaise = status.orderAmount() == null ? -1
+                        : status.orderAmount().movePointRight(2).longValueExact();
+
+                if (paidPaise != order.getTotalPaise()) {
+                    log.error("Amount mismatch reconciling {}: expected {}, gateway says {}",
+                            order.getOrderRef(), order.getTotalPaise(), paidPaise);
+                    order.setPaymentStatus(PaymentStatus.NEEDS_REVIEW);
+                    break;
+                }
+                order.setPaymentStatus(PaymentStatus.PAID);
+                payments.findByOrderId(order.getId()).stream().findFirst()
+                        .ifPresent(p -> p.setStatus(PaymentStatus.PAID));
+                notifications.paymentReceived(order);
+                log.info("Order {} marked PAID by gateway reconciliation", order.getOrderRef());
+            }
+            case "EXPIRED", "TERMINATED" -> order.setPaymentStatus(PaymentStatus.FAILED);
+            default -> { /* ACTIVE: customer has not finished paying yet */ }
+        }
+
+        return order.getPaymentStatus().name();
+    }
+
     /** Customer claims a UPI payment. This records evidence; it does NOT mark paid. */
     @Transactional
     public void submitUtr(UtrSubmission submission) {
@@ -276,5 +338,13 @@ public class CheckoutService {
             @com.fasterxml.jackson.annotation.JsonProperty("order_id") String orderId,
             @com.fasterxml.jackson.annotation.JsonProperty("payment_session_id") String paymentSessionId,
             @com.fasterxml.jackson.annotation.JsonProperty("order_status") String orderStatus) {
+    }
+
+    /** Cashfree's view of an order, used by {@link #reconcileWithGateway}. */
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
+    public record CashfreeOrderStatus(
+            @com.fasterxml.jackson.annotation.JsonProperty("order_id") String orderId,
+            @com.fasterxml.jackson.annotation.JsonProperty("order_status") String orderStatus,
+            @com.fasterxml.jackson.annotation.JsonProperty("order_amount") BigDecimal orderAmount) {
     }
 }

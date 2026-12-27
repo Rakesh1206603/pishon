@@ -40,6 +40,15 @@ export class ApiService {
     return this.http.post<CouponCheckResponse>(`${this.base}/coupons/validate`, { code, subtotalPaise });
   }
 
+  /**
+   * Asks the server to confirm a gateway payment directly with Cashfree,
+   * rather than waiting only for the webhook.
+   */
+  reconcile(trackingToken: string): Observable<{ paymentStatus: string }> {
+    return this.http.post<{ paymentStatus: string }>(
+      `${this.base}/checkout/reconcile/${trackingToken}`, {});
+  }
+
   track(token: string): Observable<TrackingView> {
     return this.http.get<TrackingView>(`${this.base}/track/${token}`);
   }

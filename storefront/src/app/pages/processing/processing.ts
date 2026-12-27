@@ -63,6 +63,16 @@ export class ProcessingPage implements OnInit, OnDestroy {
   }
 
   private poll(): void {
+    // Ask the server to check with Cashfree directly as well. The webhook is
+    // the primary path, but it can be delayed or lost, and the customer's
+    // money has already moved — they should not be left watching a spinner.
+    this.api.reconcile(this.token()).subscribe({
+      next: () => this.readStatus(),
+      error: () => this.readStatus(),
+    });
+  }
+
+  private readStatus(): void {
     this.api.track(this.token()).subscribe({
       next: view => {
         this.order.set(view);
