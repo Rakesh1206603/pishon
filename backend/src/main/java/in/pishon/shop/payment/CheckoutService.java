@@ -181,7 +181,9 @@ public class CheckoutService {
         customer.put("customer_phone", order.getAddress().getMobile());
 
         Map<String, Object> meta = new LinkedHashMap<>();
-        meta.put("return_url", pishon.getAppBaseUrl() + "/order/processing?ref=" + order.getOrderRef());
+        // Carries the tracking token so the processing page can poll the order
+        // without exposing anything the customer does not already hold.
+        meta.put("return_url", pishon.getAppBaseUrl() + "/order/processing?t=" + order.getTrackingToken());
         meta.put("notify_url", pishon.getApiBaseUrl() + "/api/payments/cashfree/webhook");
 
         Map<String, Object> body = new LinkedHashMap<>();

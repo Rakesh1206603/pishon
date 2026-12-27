@@ -22,6 +22,13 @@ export const routes: Routes = [
     title: 'Checkout | Pishon',
   },
   {
+    // Where Cashfree returns the customer. Waits for the verified webhook
+    // rather than treating the redirect itself as proof of payment.
+    path: 'order/processing',
+    loadComponent: () => import('./pages/processing/processing').then(m => m.ProcessingPage),
+    title: 'Confirming your payment | Pishon',
+  },
+  {
     path: 'order/confirmed/:ref',
     loadComponent: () => import('./pages/confirmation/confirmation').then(m => m.ConfirmationPage),
     title: 'Order confirmed | Pishon',

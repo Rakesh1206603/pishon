@@ -6,7 +6,8 @@ import { CartService } from '../../core/cart.service';
 import { SettingsService } from '../../core/settings.service';
 import { I18nService } from '../../core/i18n.service';
 import { MoneyPipe } from '../../core/money.pipe';
-import { ApiError, PaymentMethod } from '../../core/models';
+import { ApiError, OrderSummary, PaymentMethod } from '../../core/models';
+import { load } from '@cashfreepayments/cashfree-js';
 
 @Component({
   selector: 'app-checkout',
@@ -136,7 +137,12 @@ export class CheckoutPage implements OnInit {
     }).subscribe({
       next: order => {
         this.cart.clear();
-        // Cashfree would be launched here once the gateway is activated.
+
+        if (order.paymentMethod === 'CASHFREE' && order.paymentSessionId) {
+          this.openCashfree(order);
+          return;
+        }
+        // COD and direct UPI finish on the confirmation page.
         this.router.navigate(['/order/confirmed', order.orderRef], {
           state: { order },
         });
@@ -151,6 +157,29 @@ export class CheckoutPage implements OnInit {
         this.submitting.set(false);
       },
     });
+  }
+
+  /**
+   * Hands the browser to Cashfree's hosted checkout. The session ID is created
+   * server-side against a price the server calculated, so the amount cannot be
+   * altered here. Cashfree then returns the customer to /order/processing,
+   * which waits for the signed webhook rather than trusting the redirect.
+   */
+  private async openCashfree(order: OrderSummary): Promise<void> {
+    try {
+      const cashfree = await load({ mode: 'production' });
+      await cashfree.checkout({
+        paymentSessionId: order.paymentSessionId!,
+        redirectTarget: '_self',
+      });
+    } catch {
+      // The order exists and is PENDING either way, so send them somewhere
+      // they can see it rather than leaving a dead button.
+      this.serverError.set(
+        'We could not open the payment page. Your order is saved — please use the tracking link, or contact us.');
+      this.submitting.set(false);
+      this.router.navigate(['/order/confirmed', order.orderRef], { state: { order } });
+    }
   }
 
   addressPreview(): string[] {
