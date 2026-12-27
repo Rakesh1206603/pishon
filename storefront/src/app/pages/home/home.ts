@@ -44,11 +44,13 @@ export class HomePage implements OnInit {
 
   /** Split into base oils and infusions, as the design template presents them. */
   readonly baseOils = [
-    { key: 'ing.coconut', art: '/art/coconut.svg' },
     { key: 'ing.almond', art: '/art/almond.svg' },
+    { key: 'ing.castor', art: '/art/castor.svg' },
   ];
+
+  /** Three of the 28 shown; the panel says how many more there are. */
   readonly infusions = [
-    { key: 'ing.rosemary', art: '/art/rosemary.svg' },
+    { key: 'ing.bhringraj', art: '/art/bhringraj.svg' },
     { key: 'ing.curry', art: '/art/curry-leaf.svg' },
     { key: 'ing.hibiscus', art: '/art/hibiscus.svg' },
   ];
@@ -102,6 +104,7 @@ export class HomePage implements OnInit {
 
     return [
       { q: this.i18n.t('faq.q1'), a: this.i18n.t('faq.a1') },
+      { q: this.i18n.t('faq.q0'), a: this.i18n.t('faq.a0') },
       { q: this.i18n.t('faq.q2'), a: this.i18n.t('faq.a2', { flat, free }) },
       { q: this.i18n.t('faq.q3'), a: this.i18n.t('faq.a3') },
       {

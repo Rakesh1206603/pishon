@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 220" role="img"
+     aria-label="Karisalankanni, false daisy">
+  <!-- Karisalankanni (Eclipta alba): opposite lance leaves, small white
+       daisy-like flowers with a yellow centre. -->
+  <path d="M65 216V46" stroke="#14432B" stroke-width="5" stroke-linecap="round"/>
+
+  <g fill="#1B6340">
+    <path d="M62 86C44 84 32 73 30 56c18-3 30 9 32 30zM68 86c18-2 30-13 32-30-18-3-30 9-32 30z"/>
+    <path d="M62 134c-20-2-33-14-35-32 20-3 33 10 35 32zM68 134c20-2 33-14 35-32-20-3-33 10-35 32z"/>
+    <path d="M62 180c-18-2-29-12-31-28 17-3 29 8 31 28zM68 180c18-2 29-12 31-28-17-3-29 8-31 28z"/>
+  </g>
+  <g stroke="#14432B" stroke-width="2" opacity=".45" fill="none">
+    <path d="M62 86 36 62M68 86 94 62M62 134 34 110M68 134 96 110M62 180 38 158M68 180 92 158"/>
+  </g>
+
+  <!-- flower head -->
+  <g transform="translate(65 32)">
+    <g fill="#F6F9F1">
+      <ellipse cx="0" cy="-17" rx="5" ry="11"/>
+      <ellipse cx="0" cy="17" rx="5" ry="11"/>
+      <ellipse cx="-17" cy="0" rx="11" ry="5"/>
+      <ellipse cx="17" cy="0" rx="11" ry="5"/>
+      <ellipse cx="-12" cy="-12" rx="9" ry="4.5" transform="rotate(45 -12 -12)"/>
+      <ellipse cx="12" cy="12" rx="9" ry="4.5" transform="rotate(45 12 12)"/>
+      <ellipse cx="12" cy="-12" rx="9" ry="4.5" transform="rotate(-45 12 -12)"/>
+      <ellipse cx="-12" cy="12" rx="9" ry="4.5" transform="rotate(-45 -12 12)"/>
+    </g>
+    <circle cx="0" cy="0" r="8" fill="#E9A825"/>
+  </g>
+</svg>

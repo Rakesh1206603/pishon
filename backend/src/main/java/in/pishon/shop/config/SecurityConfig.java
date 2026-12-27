@@ -38,6 +38,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/settings/public").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/checkout/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/coupons/validate").permitAll()
+                        // Reviews: reading is public; writing is authorised by the
+                        // order's private tracking token, checked in the controller.
+                        .requestMatchers(HttpMethod.GET, "/api/reviews/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/reviews").permitAll()
                         // Tracking is authorised by the unguessable token in the path.
                         .requestMatchers(HttpMethod.GET, "/api/track/**").permitAll()
                         // Cashfree carries no JWT; it authenticates by HMAC signature.
@@ -56,6 +60,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/reports/**").hasRole("OWNER")
                         // Pricing and stock are the owner's to change, not fulfilment staff's.
                         .requestMatchers("/api/admin/products/**").hasRole("OWNER")
+                        .requestMatchers("/api/admin/coupons/**").hasRole("OWNER")
 
                         // --- any authenticated admin (owner or staff) ---
                         .requestMatchers("/api/admin/**").hasAnyRole("OWNER", "STAFF")

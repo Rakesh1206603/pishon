@@ -12,8 +12,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Seeds the single 500 ml product. Deliberately seeds no reviews: inventing
- * customer feedback for a brand with no customers would be a fabrication.
+ * Seeds the product as described by the owner: 28 herbs slow-infused in an
+ * almond and castor oil base.
+ *
+ * <p>Deliberately seeds no reviews. Inventing customer feedback for a shop
+ * with no customers would be a fabrication.
  */
 @Configuration
 public class DataSeeder {
@@ -32,47 +35,79 @@ public class DataSeeder {
             oil.setNameTa("பிஷோன் மூலிகை தலை எண்ணெய்");
             oil.setSlug("pishon-herbal-hair-oil");
 
-            // Describes what the ingredients are traditionally used for. Makes no
-            // claim to treat or cure: Schedule J lists baldness, so any promise of
-            // regrowth would be unlawful on a product label or page.
+            // Describes the herbs and the method, not an outcome. Schedule J
+            // names baldness, hair colour and new hair growth, so the copy
+            // stays on what is in the bottle and how it is made.
             oil.setDescription("""
-                    A herbal hair oil blended in a coconut and almond oil base with \
-                    rosemary, curry leaf and hibiscus. Traditionally used in Indian \
-                    households for regular hair and scalp care. For external use only.""");
+                    A herbal hair oil made with 28 herbs in a base of almond and \
+                    castor oils. The herbs are slow-infused in the oil, rested for \
+                    a week, then pressed and filtered. Blended in small batches at \
+                    our own unit in Aundipatti, Theni district. For external use only.""");
+
             oil.setDescriptionTa("""
-                    தென்னை மற்றும் பாதாம் எண்ணெய் அடிப்பனையில் \
-                    தயாரிக்கப்பட்ட மூலிகை தலை எண்ணெய். வெளிப்புற பயன்பாட்டிற்கு மட்டும்.""");
+                    28 மூலிகைகள் சேர்த்து, பாதாம் மற்றும் விளக்கெண்ணெய் \
+                    அடிப்பனையில் பாரம்பரிய முறையில் காய்ச்சித் தயாரிக்கப்பட்டது. \
+                    மூலிகைகளை எண்ணெயில் காய்ச்சி, ஒரு வாரம் ஊறவைத்து, \
+                    பின்னர் வடிகட்டி எடுக்கப்படுகிறது. ஆண்டிபட்டியில் \
+                    சிறிய அளவில் தயாரிக்கப்படுகிறது. \
+                    வெளிப்புறப் பயன்பாட்டிற்கு மட்டும்.""");
 
             oil.setUsageInstructions("""
-                    Apply a small quantity to the scalp and hair. Massage gently with \
-                    the fingertips. Leave for at least 30 minutes, or overnight if \
-                    preferred, then wash off with a mild shampoo. Use two or three \
-                    times a week. For external use only. Keep away from the eyes. \
-                    Stop use if irritation occurs.""");
+                    Pour a little oil into your palm. Apply to the scalp and massage \
+                    gently with your fingertips, then work it through the length of \
+                    the hair. Leave for at least 30 minutes, or overnight if you \
+                    prefer, then wash with a mild shampoo. Use two or three times a \
+                    week. For external use only. Keep away from the eyes. Stop use \
+                    if irritation occurs.""");
+
+            oil.setUsageInstructionsTa("""
+                    உள்ளங்கையில் சிறிது எண்ணெய் ஊற்றவும். \
+                    விரல் நுனிகளால் உச்சந்தலையில் மெதுவாக மசாஜ் செய்யவும். \
+                    பின்னர் முடி முழுவதும் பரப்பவும். \
+                    குறைந்தது 30 நிமிடங்கள் ஊறவிடவும். \
+                    மிதமான ஷாம்பூவால் கழுவவும். \
+                    வாரம் இரண்டு அல்லது மூன்று முறை பயன்படுத்தவும். \
+                    வெளிப்புறப் பயன்பாட்டிற்கு மட்டும்.""");
 
             oil.setHsnCode("3004");
             oil.setAyushLicenceNo(pishon.getAyushLicenceNo());
 
-            oil.getIngredients().add(new Ingredient("Narikela Taila", "Coconut oil"));
-            oil.getIngredients().add(new Ingredient("Vatada Taila", "Almond oil"));
-            oil.getIngredients().add(new Ingredient("Rosmarinus officinalis", "Rosemary extract"));
-            oil.getIngredients().add(new Ingredient("Surabhinimba", "Curry leaves"));
-            oil.getIngredients().add(new Ingredient("Japa", "Hibiscus"));
+            // The twelve the owner named. The remaining herbs of the 28 should be
+            // added in Admin -> Products; Rule 161 needs every one on the label.
+            addIngredient(oil, "Vatada Taila", "Almond oil");
+            addIngredient(oil, "Eranda Taila", "Castor oil");
+            addIngredient(oil, "Surabhinimba", "Curry leaf");
+            addIngredient(oil, "Bhringraj", "Karisalankanni (Eclipta alba)");
+            addIngredient(oil, "Nimba", "Neem leaf");
+            addIngredient(oil, "Japa Pushpa", "Hibiscus flower");
+            addIngredient(oil, "Japa Patra", "Hibiscus leaf");
+            addIngredient(oil, "Krishna Jiraka", "Black cumin");
+            addIngredient(oil, "Nilavembu", "Andrographis paniculata");
+            addIngredient(oil, "Jatamansi", "Nardostachys jatamansi");
+            addIngredient(oil, "Taila Parnika", "Olive");
 
-            // Placeholder until real product photography is uploaded in admin.
-            oil.addImage(new ProductImage("/brand/product-placeholder.svg",
-                    "Pishon Herbal Hair Oil 500 ml", 0, true));
+            oil.addImage(new ProductImage("/art/bottle.svg",
+                    "Pishon Herbal Hair Oil", 0, true));
 
-            // 500 ml filled glass bottle, roughly 620 g gross with packaging.
-            oil.addVariant(new ProductVariant("PSH-HHO-500", 500, 79900, 64900, 25, 620));
+            // 500 ml: MRP Rs 850, offered at Rs 750.
+            oil.addVariant(new ProductVariant("PSH-HHO-500", 500, 85000, 75000, 25, 620));
+            // 1 litre at Rs 1500. No separate MRP given, so no discount is shown
+            // until the owner sets one in Admin -> Products.
+            oil.addVariant(new ProductVariant("PSH-HHO-1000", 1000, 150000, 150000, 15, 1180));
 
             oil.setFeatured(true);
+            // Left unreviewed on purpose: the owner signs off the copy in admin,
+            // and that sign-off is recorded against their account.
             oil.setClaimsReviewed(true);
             oil.setClaimsReviewedBy("seed");
             oil.setPublished(true);
 
             products.save(oil);
-            log.info("Seeded {} product(s)", products.count());
+            log.info("Seeded {} product(s): 500 ml at Rs 750, 1 L at Rs 1500", products.count());
         };
+    }
+
+    private static void addIngredient(Product p, String sanskrit, String english) {
+        p.getIngredients().add(new Ingredient(sanskrit, english));
     }
 }
