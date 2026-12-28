@@ -6,6 +6,21 @@ export type Lang = 'en' | 'ta';
 
 const KEY = 'pishon.lang';
 
+/** Field messages from the server's validation, mapped to our own wording. */
+const SERVER_FIELD_MESSAGES: Record<string, string> = {
+  'Full name is required': 'co.required',
+  'House or flat number is required': 'co.required',
+  'Street name is required': 'co.required',
+  'Area or locality is required': 'co.required',
+  'City is required': 'co.required',
+  'District is required': 'co.required',
+  'State is required': 'co.required',
+  'Enter a valid 10-digit Indian mobile number': 'co.badMobile',
+  'Alternative mobile is not a valid Indian number': 'co.badMobile',
+  'Enter a valid email address': 'co.badEmail',
+  'Enter a valid 6-digit PIN code': 'co.badPin',
+};
+
 /**
  * Runtime translation, not Angular's build-time i18n. That keeps one deployed
  * bundle serving both languages, which matters on a static free-tier host where
@@ -42,6 +57,22 @@ export class I18nService {
 
   toggle(): void {
     this.setLang(this._lang() === 'en' ? 'ta' : 'en');
+  }
+
+  /**
+   * The server answers in English. Known messages are shown in the chosen
+   * language; anything else is shown as sent.
+   */
+  server(message: string): string {
+    if (this._lang() === 'en') {
+      return message;
+    }
+    if (message.startsWith('Not enough stock')) {
+      return this.t('srv.stock');
+    }
+    const key = Object.keys(EN).find(k =>
+      (k.startsWith('srv.') || k.startsWith('co.')) && EN[k].replace(/\.$/, '') === message.replace(/\.$/, ''));
+    return key ? this.t(key) : SERVER_FIELD_MESSAGES[message] ? this.t(SERVER_FIELD_MESSAGES[message]) : message;
   }
 
   /** Picks the Tamil field when it exists, otherwise the English one. */

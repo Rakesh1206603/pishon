@@ -1,7 +1,6 @@
 /* ===========================================================================
-   Pishon storefront theme.
-   Palette taken from the brand mark: deep forest green and amber gold on cream.
-   Maroon appears only as a small accent for sale badges.
+   Admin theme. The customer-facing shop is styled by shop.css; element rules
+   here are limited to pages without the "shop" class on <html>.
    =========================================================================== */
 
 :root {
@@ -54,7 +53,7 @@
 
 * { box-sizing: border-box; }
 
-html, body {
+:where(html:not(.shop)), :where(html:not(.shop)) body {
   margin: 0;
   padding: 0;
   background: var(--cream-50);
@@ -66,14 +65,14 @@ html, body {
 }
 
 /* Faint paper grain, so large cream areas are not dead flat. */
-body::before {
+:where(html:not(.shop)) body::before {
   content: '';
   position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .5;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.045'/%3E%3C/svg%3E");
 }
 app-root { position: relative; z-index: 1; }
 
-h1, h2, h3, h4 {
+:where(html:not(.shop)) h1, :where(html:not(.shop)) h2, :where(html:not(.shop)) h3, :where(html:not(.shop)) h4 {
   font-family: var(--font-head);
   font-weight: 800;
   color: var(--green-900);
@@ -82,21 +81,21 @@ h1, h2, h3, h4 {
   letter-spacing: -.028em;
 }
 
-h1 { font-size: clamp(2.3rem, 5.6vw, 4rem); }
-h2 { font-size: clamp(1.8rem, 3.8vw, 2.9rem); }
-h3 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.012em; }
+:where(html:not(.shop)) h1 { font-size: clamp(2.3rem, 5.6vw, 4rem); }
+:where(html:not(.shop)) h2 { font-size: clamp(1.8rem, 3.8vw, 2.9rem); }
+:where(html:not(.shop)) h3 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.012em; }
 
 /* Tamil needs a taller line and slightly looser tracking than Archivo's
    latin defaults, otherwise descenders and vowel signs collide. */
-:lang(ta), .ta { font-family: var(--font-tamil); }
-html[lang="ta"] body { line-height: 1.8; }
-html[lang="ta"] h1, html[lang="ta"] h2, html[lang="ta"] h3, html[lang="ta"] h4,
+:where(html:not(.shop)) :lang(ta), :where(html:not(.shop)) .ta { font-family: var(--font-tamil); }
+html[lang="ta"]:not(.shop) body { line-height: 1.8; }
+html[lang="ta"]:not(.shop) h1, html[lang="ta"]:not(.shop) h2, html[lang="ta"]:not(.shop) h3, html[lang="ta"]:not(.shop) h4,
 .ta { line-height: 1.38; letter-spacing: 0; font-weight: 600; }
-html[lang="ta"] h1 { font-size: clamp(1.9rem, 4.4vw, 3rem); }
-html[lang="ta"] h2 { font-size: clamp(1.5rem, 3.2vw, 2.3rem); }
+html[lang="ta"]:not(.shop) h1 { font-size: clamp(1.9rem, 4.4vw, 3rem); }
+html[lang="ta"]:not(.shop) h2 { font-size: clamp(1.5rem, 3.2vw, 2.3rem); }
 
-a { color: var(--green-700); text-decoration: none; }
-a:hover { text-decoration: underline; }
+:where(html:not(.shop)) a { color: var(--green-700); text-decoration: none; }
+:where(html:not(.shop)) a:hover { text-decoration: underline; }
 
 img { max-width: 100%; display: block; }
 
@@ -258,15 +257,6 @@ img { max-width: 100%; display: block; }
 .d1 { animation-delay: .07s; } .d2 { animation-delay: .14s; } .d3 { animation-delay: .21s; }
 .d4 { animation-delay: .28s; } .d5 { animation-delay: .35s; } .d6 { animation-delay: .42s; }
 
-/* --- scroll reveal, driven by the [reveal] directive --- */
-[reveal] {
-  opacity: 0;
-  transform: translateY(26px);
-  transition: opacity .7s cubic-bezier(.22,.8,.3,1), transform .7s cubic-bezier(.22,.8,.3,1);
-  transition-delay: var(--reveal-delay, 0ms);
-}
-[reveal].is-visible { opacity: 1; transform: none; }
-
 /* --- ambient motion for the hero illustration --- */
 @keyframes floatY { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-11px); } }
 @keyframes swayA  { 0%,100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
@@ -276,7 +266,6 @@ img { max-width: 100%; display: block; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important;
                            animation-iteration-count: 1 !important; }
-  [reveal] { opacity: 1; transform: none; }
 }
 
 /* --- print: strip the page back to the sheet being printed --- */

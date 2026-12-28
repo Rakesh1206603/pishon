@@ -1,108 +1,66 @@
-<div class="wrap section">
-  <div class="done card fade-in">
-    <div class="card__body center">
-      <div class="tick" aria-hidden="true">&#10003;</div>
-      <h1 [class.ta]="i18n.isTamil()">{{ i18n.t('cf.thanks') }}</h1>
-      <p class="muted">{{ i18n.t('cf.saved') }}</p>
-      <p class="ref">{{ i18n.t('cf.orderId') }} <strong>{{ orderRef() }}</strong></p>
-    </div>
-  </div>
-
-  @if (order(); as o) {
-    <div class="co__grid">
-      <div class="stack">
-        <!-- UPI: show the pay link and collect the reference. -->
-        @if (o.paymentMethod === 'UPI_MANUAL' && o.upiLink) {
-          <div class="card">
-            <div class="card__body">
-              <h3>{{ i18n.t('cf.upiTitle') }}</h3>
-              <p class="small muted">
-                Pay <strong>{{ o.totalPaise | money }}</strong> using the button below,
-                then enter the reference number your UPI app shows.
-              </p>
-              <a class="btn btn--gold" [href]="o.upiLink">{{ i18n.t('cf.upiPay') }}</a>
-
-              @if (!utrSubmitted()) {
-                <div class="field utr">
-                  <label for="utr">{{ i18n.t('cf.utrLabel') }}</label>
-                  <div class="utr__row">
-                    <input id="utr" class="input" [ngModel]="utr()" (ngModelChange)="utr.set($event)"
-                           placeholder="e.g. 412345678901" />
-                    <button class="btn btn--primary" (click)="submitUtr()">{{ i18n.t('cf.submit') }}</button>
-                  </div>
-                  @if (utrError()) { <p class="err">{{ utrError() }}</p> }
-                </div>
-                <div class="notice notice--warn small">{{ i18n.t('cf.upiWarn') }}</div>
-              } @else {
-                <div class="notice notice--info small">{{ i18n.t('cf.utrDone') }}</div>
-              }
-            </div>
-          </div>
-        }
-
-        @if (o.paymentMethod === 'COD') {
-          <div class="card">
-            <div class="card__body">
-              <h3>{{ i18n.t('cf.codTitle') }}</h3>
-              <p class="small">
-                Please keep <strong>{{ o.totalPaise | money }}</strong> ready to pay the
-                courier when your parcel arrives.
-              </p>
-            </div>
-          </div>
-        }
-
-        <!-- tracking -->
-        <div class="card">
-          <div class="card__body">
-            <h3>{{ i18n.t('cf.trackTitle') }}</h3>
-            <p class="small muted">{{ i18n.t('cf.trackNote') }}</p>
-            <div class="track__row">
-              <input class="input small" [value]="trackingUrl()" readonly />
-              <button class="btn btn--ghost btn--sm" (click)="copyTracking()">{{ i18n.t('cf.copy') }}</button>
-            </div>
-            <a class="btn btn--primary btn--sm" [routerLink]="['/track', o.trackingToken]">
-              {{ i18n.t('cf.openTracking') }}
-            </a>
-          </div>
-        </div>
+<section class="green hero">
+  <img src="/img/hero-desktop.jpg" alt="" />
+  <div class="box hero__copy">
+    <h1 class="serif">{{ i18n.t('done.title') }}</h1>
+    @if (order(); as o) {
+      <p>{{ i18n.t(o.paymentMethod === 'UPI_MANUAL' ? 'done.textUpi' : 'done.text') }}</p>
+      @if (o.paymentMethod === 'COD') { <p>{{ i18n.t('done.cod', { amount: (o.totalPaise | money) }) }}</p> }
+      <div class="code">
+        <span>{{ i18n.t('track.label') }}</span>
+        <strong>{{ o.trackingToken }}</strong>
+        <button type="button" class="lnk" (click)="copyTracking()">
+          <span aria-live="polite">{{ i18n.t(copied() ? 'done.copied' : 'done.copyLink') }}</span>
+        </button>
       </div>
+      <a class="bx bx-gold" [routerLink]="['/track', o.trackingToken]">{{ i18n.t('track.button') }}</a>
+    } @else {
+      <p>{{ i18n.t('done.noCode') }}</p>
+      <a class="bx bx-gold" routerLink="/track">{{ i18n.t('track.button') }}</a>
+    }
+  </div>
+</section>
 
-      <!-- summary -->
-      <aside class="card">
-        <div class="card__body">
-          <h3>{{ i18n.t('cart.summary') }}</h3>
-          <div class="srow"><span>{{ i18n.t('cart.subtotal') }}</span><span>{{ o.subtotalPaise | money }}</span></div>
-          @if (o.discountPaise > 0) {
-            <div class="srow" style="color:var(--ok-600)">
-              <span>Discount</span><span>&minus;{{ o.discountPaise | money }}</span>
-            </div>
+@if (order(); as o) {
+  <section class="box inner">
+    <div class="cols">
+      @if (o.paymentMethod === 'UPI_MANUAL' && o.upiLink) {
+        <div class="cols__main rule upi">
+          <h2 class="serif">{{ i18n.t('done.upiTitle') }}</h2>
+          <p>{{ i18n.t('done.upiText', { amount: (o.totalPaise | money) }) }}</p>
+          <a class="bx bx-gold" [href]="o.upiLink">{{ i18n.t('done.upiPay') }}</a>
+          @if (!utrSubmitted()) {
+            <form class="fld" (submit)="$event.preventDefault(); submitUtr()" novalidate>
+              <label for="utr">{{ i18n.t('done.utrLabel') }}</label>
+              <div class="utr">
+                <input id="utr" class="inp" [value]="utr()" (input)="utr.set($any($event.target).value)"
+                       [attr.aria-invalid]="!!utrError()" />
+                <button type="submit" class="bx bx-green">{{ i18n.t('done.submit') }}</button>
+              </div>
+              @if (utrError(); as key) { <p class="error" role="alert">{{ i18n.t(key) }}</p> }
+            </form>
+            <p class="fine">{{ i18n.t('done.upiWarn') }}</p>
+          } @else {
+            <p role="status"><strong>{{ i18n.t('done.utrDone') }}</strong></p>
           }
-          <div class="srow">
-            <span>{{ i18n.t('cart.delivery') }}</span>
-            <span>{{ o.shippingPaise === 0 ? i18n.t('cart.free') : (o.shippingPaise | money) }}</span>
-          </div>
-          <div class="srow srow--total"><span>{{ i18n.t('cart.total') }}</span><span>{{ o.totalPaise | money }}</span></div>
-          <p class="small muted">Includes GST of {{ o.gstPaise | money : true }}.</p>
-
-          <div class="srow"><span>Payment method</span><span>{{ o.paymentMethod }}</span></div>
-          <div class="srow"><span>Payment status</span>
-            <span class="badge" [class.badge--stock]="o.paymentStatus === 'PAID'"
-                  [class.badge--low]="o.paymentStatus !== 'PAID'">{{ o.paymentStatus }}</span>
-          </div>
-          <div class="srow"><span>Order status</span><span>{{ o.fulfilmentStatus }}</span></div>
         </div>
+      }
+
+      <aside class="summary cols__side">
+        <h2>{{ i18n.t('cart.summary') }}</h2>
+        <div class="srow"><span>{{ i18n.t('cart.subtotal') }}</span><span>{{ o.subtotalPaise | money }}</span></div>
+        @if (o.discountPaise > 0) {
+          <div class="srow"><span>{{ i18n.t('done.discount') }}</span><span>&minus;{{ o.discountPaise | money }}</span></div>
+        }
+        <div class="srow">
+          <span>{{ i18n.t('cart.delivery') }}</span>
+          <span>{{ o.shippingPaise === 0 ? i18n.t('cart.free') : (o.shippingPaise | money) }}</span>
+        </div>
+        <div class="stotal"><span>{{ i18n.t('cart.total') }}</span><span>{{ o.totalPaise | money }}</span></div>
+        <p class="fine">{{ i18n.t('cart.gst', { amount: (o.gstPaise | money: true) }) }}</p>
+        <div class="srow"><span>{{ i18n.t('done.method') }}</span><span>{{ i18n.t('method.' + o.paymentMethod) }}</span></div>
+        <div class="srow"><span>{{ i18n.t('done.payStatus') }}</span><span>{{ i18n.t('pay.' + o.paymentStatus) }}</span></div>
+        <div class="srow"><span>{{ i18n.t('done.orderStatus') }}</span><span>{{ i18n.t('status.' + o.fulfilmentStatus) }}</span></div>
       </aside>
     </div>
-  } @else {
-    <div class="notice notice--info">
-      Your order <strong>{{ orderRef() }}</strong> was placed successfully.
-      Open the tracking page from the link we gave you to see its current status.
-      <a routerLink="/track">Track an order</a>
-    </div>
-  }
-
-  <p class="center" style="margin-top:2rem">
-    <a class="btn btn--ghost" routerLink="/">{{ i18n.t('cf.continue') }}</a>
-  </p>
-</div>
+  </section>
+}

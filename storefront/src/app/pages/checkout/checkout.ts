@@ -7,7 +7,43 @@ import { SettingsService } from '../../core/settings.service';
 import { I18nService } from '../../core/i18n.service';
 import { MoneyPipe } from '../../core/money.pipe';
 import { ApiError, OrderSummary, PaymentMethod } from '../../core/models';
+import { bottleImage } from '../../core/catalog';
+import { AuthService } from '../../core/auth.service';
+import { VisitService } from '../../core/visit.service';
 import { load } from '@cashfreepayments/cashfree-js';
+
+interface Field {
+  name: string;
+  label: string;
+  type?: string;
+  autocomplete?: string;
+  inputmode?: string;
+  maxlength?: number;
+  required?: boolean;
+}
+
+const CONTACT: Field[] = [
+  { name: 'fullName', label: 'co.fullName', autocomplete: 'name', required: true },
+  { name: 'mobile', label: 'co.mobile', type: 'tel', autocomplete: 'tel', inputmode: 'numeric', maxlength: 10, required: true },
+];
+
+const ADDRESS: Field[] = [
+  { name: 'houseNo', label: 'co.houseNo', autocomplete: 'address-line1', required: true },
+  { name: 'street', label: 'co.street', autocomplete: 'address-line2', required: true },
+  { name: 'area', label: 'co.area', autocomplete: 'address-level3', required: true },
+  { name: 'pincode', label: 'co.pincode', autocomplete: 'postal-code', inputmode: 'numeric', maxlength: 6, required: true },
+  { name: 'city', label: 'co.city', autocomplete: 'address-level2', required: true },
+  { name: 'district', label: 'co.district', required: true },
+  { name: 'state', label: 'co.state', autocomplete: 'address-level1', required: true },
+];
+
+const OPTIONAL: Field[] = [
+  { name: 'email', label: 'co.email', type: 'email', autocomplete: 'email' },
+  { name: 'altMobile', label: 'co.altMobile', type: 'tel', inputmode: 'numeric', maxlength: 10 },
+  { name: 'building', label: 'co.building' },
+  { name: 'landmark', label: 'co.landmark' },
+  { name: 'deliveryInstructions', label: 'co.instructions' },
+];
 
 @Component({
   selector: 'app-checkout',
@@ -22,6 +58,18 @@ export class CheckoutPage implements OnInit {
   readonly cart = inject(CartService);
   readonly settings = inject(SettingsService);
   readonly i18n = inject(I18nService);
+  readonly auth = inject(AuthService);
+  private readonly visits = inject(VisitService);
+  readonly bottleImage = bottleImage;
+  readonly showOptional = signal(false);
+
+  groups() {
+    return [
+      { title: 'co.contact', fields: CONTACT },
+      { title: 'co.address', fields: ADDRESS },
+      ...(this.showOptional() ? [{ title: 'co.optionalHeading', fields: OPTIONAL }] : []),
+    ];
+  }
 
   readonly step = signal<'details' | 'review'>('details');
   readonly submitting = signal(false);
@@ -87,38 +135,42 @@ export class CheckoutPage implements OnInit {
   errorFor(name: string): string | null {
     const server = this.fieldErrors()['address.' + name];
     if (server) {
-      return server;
+      return this.i18n.server(server);
     }
     const c = this.form.get(name);
     if (!c || !this.invalid(name)) {
       return null;
     }
     if (c.hasError('required')) {
-      return 'This field is required';
+      return this.i18n.t('co.required');
     }
     if (c.hasError('email')) {
-      return 'Enter a valid email address';
+      return this.i18n.t('co.badEmail');
     }
     if (c.hasError('minlength')) {
-      return 'Please enter your full name';
+      return this.i18n.t('co.shortName');
     }
     if (c.hasError('pattern')) {
-      return name === 'pincode'
-        ? 'Enter a valid 6-digit PIN code'
-        : 'Enter a valid 10-digit Indian mobile number';
+      return this.i18n.t(name === 'pincode' ? 'co.badPin' : 'co.badMobile');
     }
-    return 'Please check this field';
+    return this.i18n.t('co.checkField');
   }
 
   goToReview(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid) {
+      // A hidden optional field can be the problem, so open the section first.
+      if (OPTIONAL.some(f => this.form.get(f.name)?.invalid)) {
+        this.showOptional.set(true);
+      }
       // Bring the first problem into view rather than silently refusing.
-      document.querySelector('.is-invalid')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      setTimeout(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
     }
     this.serverError.set(null);
     this.step.set('review');
+    this.visits.record('REVIEW');
+    window.scrollTo(0, 0);
   }
 
   placeOrder(): void {
@@ -136,6 +188,7 @@ export class CheckoutPage implements OnInit {
       idempotencyKey: this.idempotencyKey,
     }).subscribe({
       next: order => {
+        this.visits.record('ORDER');
         this.cart.clear();
 
         if (order.paymentMethod === 'CASHFREE' && order.paymentSessionId) {
@@ -152,6 +205,9 @@ export class CheckoutPage implements OnInit {
         this.serverError.set(body?.message ?? 'We could not place your order. Please try again.');
         if (body?.fieldErrors) {
           this.fieldErrors.set(body.fieldErrors);
+          if (OPTIONAL.some(f => body.fieldErrors!['address.' + f.name])) {
+            this.showOptional.set(true);
+          }
           this.step.set('details');
         }
         this.submitting.set(false);
@@ -208,6 +264,6 @@ export class CheckoutPage implements OnInit {
     const lower = value.toLowerCase();
     const prefixes = ['near', 'opp', 'opposite', 'behind', 'beside', 'next to',
                       'above', 'below', 'in front of'];
-    return prefixes.some(p => lower.startsWith(p)) ? value : 'Near ' + value;
+    return prefixes.some(p => lower.startsWith(p)) ? value : this.i18n.t('co.near', { place: value });
   }
 }

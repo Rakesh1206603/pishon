@@ -1,69 +1,46 @@
-<div class="wrap section">
-  <div class="card result">
-    <div class="card__body center">
-
-      @switch (outcome()) {
-
-        @case ('waiting') {
-          <div class="spinner" aria-hidden="true"></div>
-          <h1>Confirming your payment</h1>
-          <p class="muted">
-            Please don't close this page. We're waiting for your bank to confirm.
-          </p>
-          @if (order(); as o) {
-            <p class="ref">Order <strong>{{ o.orderRef }}</strong> &middot; {{ o.totalPaise | money }}</p>
-          }
-          <p class="small muted">{{ elapsed() }}s</p>
-        }
-
-        @case ('paid') {
-          <div class="tick" aria-hidden="true">&#10003;</div>
-          <h1>Payment received</h1>
-          @if (order(); as o) {
-            <p class="ref">Order <strong>{{ o.orderRef }}</strong> &middot; {{ o.totalPaise | money }}</p>
-            <p class="muted">
-              Thank you. We'll pack your parcel and send you the courier details.
-            </p>
-            <a class="btn btn--primary" [routerLink]="['/track', token()]">Track your order</a>
-          }
-        }
-
-        @case ('failed') {
-          <div class="cross" aria-hidden="true">&times;</div>
-          <h1>Payment not completed</h1>
-          <p class="muted">
-            Your payment didn't go through, so nothing has been charged.
-            Your order is saved — you can try again or pay cash on delivery.
-          </p>
-          <div class="actions">
-            <a class="btn btn--primary" routerLink="/">Back to shop</a>
-            @if (token()) {
-              <a class="btn btn--ghost" [routerLink]="['/track', token()]">View order</a>
-            }
-          </div>
-        }
-
-        @case ('unconfirmed') {
-          <h1>We're still checking</h1>
-          <!-- Deliberately does not claim success. If money left the customer's
-               account, the webhook will still arrive and the order will update. -->
-          <p class="muted">
-            Your payment is taking longer than usual to confirm. If money has left
-            your account, don't pay again — your order will update automatically
-            once your bank confirms.
-          </p>
-          @if (order(); as o) {
-            <p class="ref">Order <strong>{{ o.orderRef }}</strong></p>
-          }
-          <div class="actions">
-            @if (token()) {
-              <a class="btn btn--primary" [routerLink]="['/track', token()]">Check your order</a>
-            }
-            <a class="btn btn--ghost" routerLink="/contact">Contact us</a>
-          </div>
-        }
-      }
-
-    </div>
+<section class="green">
+  <div class="box band">
+    <h1 class="h2" role="status">
+      {{ i18n.t(outcome() === 'waiting' ? 'proc.title' : outcome() === 'paid' ? 'proc.paid'
+                : outcome() === 'failed' ? 'proc.failed' : 'proc.unknown') }}
+    </h1>
   </div>
-</div>
+</section>
+
+<section class="box inner result">
+  @switch (outcome()) {
+    @case ('waiting') {
+      <div class="spinner" aria-hidden="true"></div>
+      <p>{{ i18n.t('proc.wait') }}</p>
+      @if (order(); as o) { <p><strong>{{ i18n.t('proc.amount', { amount: (o.totalPaise | money) }) }}</strong></p> }
+      <p class="fine">{{ elapsed() }}s</p>
+    }
+
+    @case ('paid') {
+      @if (order(); as o) {
+        <p><strong>{{ i18n.t('proc.amount', { amount: (o.totalPaise | money) }) }}</strong></p>
+        <p>{{ i18n.t('proc.paidText') }}</p>
+        <p class="code"><span>{{ i18n.t('track.label') }}</span><strong>{{ token() }}</strong></p>
+        <a class="bx bx-gold" [routerLink]="['/track', token()]">{{ i18n.t('track.button') }}</a>
+      }
+    }
+
+    @case ('failed') {
+      <p>{{ i18n.t('proc.failedText') }}</p>
+      <div class="actions">
+        <a class="bx bx-gold" routerLink="/">{{ i18n.t('pdp.back') }}</a>
+        @if (token()) { <a class="bx bx-outline" [routerLink]="['/track', token()]">{{ i18n.t('proc.view') }}</a> }
+      </div>
+    }
+
+    @case ('unconfirmed') {
+      <!-- Deliberately does not claim success. If money left the customer's
+           account, the webhook will still arrive and the order will update. -->
+      <p>{{ i18n.t('proc.unknownText') }}</p>
+      <div class="actions">
+        @if (token()) { <a class="bx bx-gold" [routerLink]="['/track', token()]">{{ i18n.t('proc.check') }}</a> }
+        <a class="bx bx-outline" routerLink="/contact">{{ i18n.t('page.contact') }}</a>
+      </div>
+    }
+  }
+</section>

@@ -46,6 +46,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/reviews").permitAll()
                         // Tracking is authorised by the unguessable token in the path.
                         .requestMatchers(HttpMethod.GET, "/api/track/**").permitAll()
+                        // Anonymous visitor steps for the owner's Visitors page.
+                        .requestMatchers(HttpMethod.POST, "/api/visits").permitAll()
                         // Cashfree carries no JWT; it authenticates by HMAC signature.
                         .requestMatchers(HttpMethod.POST, "/api/payments/cashfree/webhook").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/admin/auth/login").permitAll()
@@ -60,6 +62,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/settings/**").hasRole("OWNER")
                         .requestMatchers("/api/admin/staff/**").hasRole("OWNER")
                         .requestMatchers("/api/admin/reports/**").hasRole("OWNER")
+                        .requestMatchers("/api/admin/visits/**").hasRole("OWNER")
                         // Pricing and stock are the owner's to change, not fulfilment staff's.
                         .requestMatchers("/api/admin/products/**").hasRole("OWNER")
                         .requestMatchers("/api/admin/coupons/**").hasRole("OWNER")

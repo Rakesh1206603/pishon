@@ -23,6 +23,7 @@ export class ConfirmationPage implements OnInit {
   readonly utr = signal('');
   readonly utrSubmitted = signal(false);
   readonly utrError = signal<string | null>(null);
+  readonly copied = signal(false);
 
   ngOnInit(): void {
     this.orderRef.set(this.route.snapshot.paramMap.get('ref') ?? '');
@@ -43,7 +44,7 @@ export class ConfirmationPage implements OnInit {
   copyTracking(): void {
     const url = this.trackingUrl();
     if (url) {
-      navigator.clipboard?.writeText(url);
+      navigator.clipboard?.writeText(url).then(() => this.copied.set(true));
     }
   }
 
@@ -51,13 +52,13 @@ export class ConfirmationPage implements OnInit {
     const ref = this.orderRef();
     const value = this.utr().trim();
     if (!ref || value.length < 6) {
-      this.utrError.set('Please enter the UPI reference number from your payment app');
+      this.utrError.set('done.utrShort');
       return;
     }
     this.utrError.set(null);
     this.api.submitUtr(ref, value).subscribe({
       next: () => this.utrSubmitted.set(true),
-      error: () => this.utrError.set('We could not record that reference. Please try again.'),
+      error: () => this.utrError.set('done.utrFail'),
     });
   }
 }

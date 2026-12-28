@@ -1,124 +1,120 @@
-<!-- ======================= HERO ======================= -->
-<section class="hero">
-  <div class="wrap hero__in">
-    <div class="hero__copy">
-      <h1 class="fade-in" [class.ta]="i18n.isTamil()">
-        {{ i18n.t('hero.title1') }}<br />{{ i18n.t('hero.title2') }}<br />{{ i18n.t('hero.title3') }}
-      </h1>
+<section class="green hero">
+  <div class="box hero__copy">
+    <h1 class="serif">{{ i18n.t('hero.title') }}</h1>
+    <p>{{ i18n.t('hero.lead') }}</p>
+  </div>
+  <picture>
+    <source media="(max-width: 859px)" srcset="/img/hero-phone.jpg" />
+    <img src="/img/hero-desktop.jpg" [alt]="i18n.t('hero.alt')" />
+  </picture>
+</section>
 
-      <p class="hero__lead fade-in d2" [class.ta]="i18n.isTamil()">
-        {{ i18n.t('hero.lead') }}
-      </p>
+<section class="buy" [attr.aria-label]="i18n.t('buy.add')">
+  <div class="box buy__in">
+    @if (loading()) {
+      <p>{{ i18n.t('buy.loading') }}</p>
+    } @else if (failed()) {
+      <p class="error" role="alert">{{ i18n.t('buy.loadFailed') }}</p>
+    } @else if (variant(); as v) {
+      <div class="sizes" role="group" [attr.aria-label]="i18n.t('buy.size')">
+        @for (s of sizes(); track s.id) {
+          <button type="button" class="size" [attr.aria-pressed]="s.id === v.id" (click)="select(s)">
+            <span class="size__name">{{ i18n.t('buy.ml', { ml: s.packSizeMl }) }}</span>
+            <span class="size__price">
+              @if (s.mrpPaise > s.salePricePaise) { <s>{{ s.mrpPaise | money }}</s> }
+              {{ s.salePricePaise | money }}
+            </span>
+          </button>
+        }
+      </div>
 
-      @if (loading()) {
-        <div class="skeleton" style="height:120px;max-width:420px"></div>
-      } @else if (failed()) {
-        <div class="notice notice--err">{{ i18n.t('hero.loadFailed') }}</div>
-      } @else if (variant(); as v) {
-        <div class="buy fade-in d3">
-          <div class="price">
-            <strong>{{ v.salePricePaise | money }}</strong>
-            @if (v.mrpPaise > v.salePricePaise) {
-              <s>{{ v.mrpPaise | money }}</s>
-              <span class="off">{{ i18n.t('hero.off', { percent: v.discountPercent }) }}</span>
-            }
-            <span class="size">{{ i18n.t('hero.bottle', { ml: v.packSizeMl }) }}</span>
-          </div>
-
-          <div class="buy__row">
-            <div class="qty">
-              <button (click)="changeQty(-1)" [disabled]="qty() <= 1" aria-label="-">&minus;</button>
-              <span>{{ qty() }}</span>
-              <button (click)="changeQty(1)" [disabled]="qty() >= v.sellableQty" aria-label="+">+</button>
-            </div>
-            <button class="btn btn--primary add" [disabled]="v.sellableQty <= 0" (click)="addToCart()">
-              {{ added() ? i18n.t('hero.added') : i18n.t('hero.addToCart') }}
-            </button>
-          </div>
-
-          <p class="stocknote small">
-            @if (v.sellableQty <= 0) {
-              {{ i18n.t('hero.outOfStock') }}
-            } @else if (v.lowStock) {
-              {{ i18n.t('hero.onlyLeft', { n: v.sellableQty }) }}
-              @if (shipsFree()) { {{ i18n.t('hero.shipsFree') }} }
-            } @else {
-              {{ i18n.t('hero.inStock') }}
-              @if (shipsFree()) { {{ i18n.t('hero.shipsFree') }} }
-              @else { {{ i18n.t('hero.deliveryAtCheckout') }} }
-            }
-          </p>
-
-          @if (added()) {
-            <p class="fade-in small">
-              <a routerLink="/cart" class="golink">{{ i18n.t('hero.viewCart') }}</a>
-            </p>
-          }
+      <div class="buy__act">
+        <div class="stepper">
+          <button type="button" (click)="changeQty(-1)" [disabled]="qty() <= 1"
+                  [attr.aria-label]="i18n.t('buy.less')">&minus;</button>
+          <span aria-live="polite">{{ qty() }}</span>
+          <button type="button" (click)="changeQty(1)" [disabled]="qty() >= v.sellableQty"
+                  [attr.aria-label]="i18n.t('buy.more')">+</button>
         </div>
+        <button type="button" class="bx bx-gold" [disabled]="v.sellableQty <= 0" (click)="buyNow()">
+          {{ i18n.t('buy.now') }}
+        </button>
+        <button type="button" class="bx bx-outline" [disabled]="v.sellableQty <= 0" (click)="addToCart()">
+          <span aria-live="polite">{{ i18n.t(added() ? 'buy.added' : 'buy.add') }}</span>
+        </button>
+      </div>
+
+      <div class="buy__info">
+        <p>
+          @if (v.sellableQty <= 0) {
+            {{ i18n.t('buy.outOfStock') }}
+          } @else {
+            {{ v.lowStock ? i18n.t('buy.onlyLeft', { n: v.sellableQty }) : i18n.t('buy.inStock') }}
+            @if (shipsFree()) { {{ i18n.t('buy.shipsFree') }} }
+            @else { {{ i18n.t('buy.deliveryLater') }} }
+          }
+        </p>
+        <a class="detail" [routerLink]="['/product', product()!.slug]">{{ i18n.t('buy.details') }}</a>
+        @if (added()) {
+          <a class="lnk" routerLink="/cart">{{ i18n.t('buy.viewCart') }}</a>
+        }
+      </div>
+    }
+  </div>
+</section>
+
+<section id="ingredients" class="box sec stack">
+  <div class="ing">
+    <img src="/img/ingredients.jpg" [alt]="i18n.t('ing.alt')" />
+    <div class="ing__text">
+      <h2 class="h2">{{ i18n.t('ing.title') }}</h2>
+      <p class="big">{{ i18n.t('ing.intro') }}</p>
+      <dl>
+        @for (h of oils(); track h.name) {
+          <div><dt class="serif">{{ h.name }}</dt><dd>{{ h.other }}</dd></div>
+        }
+      </dl>
+    </div>
+  </div>
+
+  @if (infusions().length) {
+    <div class="herbs">
+      <h3 class="sub">{{ i18n.t('ing.infused') }}</h3>
+      <ul>
+        @for (h of infusions(); track h.name) {
+          <li><span class="serif">{{ h.name }}</span><span class="muted2">{{ h.other }}</span></li>
+        }
+      </ul>
+      @if (more()) { <p class="big"><strong>{{ i18n.t('ing.more', { n: more() }) }}</strong></p> }
+    </div>
+  }
+</section>
+
+<section class="green">
+  <div class="box sec stack">
+    <h2 class="h2">{{ i18n.t('made.title') }}</h2>
+    <ol class="made">
+      @for (n of steps; track n) {
+        <li>
+          <div aria-hidden="true"></div>
+          <strong class="serif">{{ i18n.t('made.' + n + '.title') }}</strong>
+          <span>{{ i18n.t('made.' + n + '.text') }}</span>
+        </li>
       }
-    </div>
-
-    <!-- illustration: each element animates in, then drifts -->
-    <div class="scene" aria-hidden="true">
-      <img class="scene__bottle" src="/art/bottle.svg" alt="" />
-      <img class="scene__r1" src="/art/curry-leaf.svg" alt="" />
-      <img class="scene__r2" src="/art/bhringraj.svg" alt="" />
-      <img class="scene__l1" src="/art/bhringraj.svg" alt="" />
-      <img class="scene__l2" src="/art/curry-leaf.svg" alt="" />
-      <img class="scene__flower" src="/art/hibiscus.svg" alt="" />
-      <!-- Castor, not coconut: the base oils are almond and castor. -->
-      <img class="scene__coconut" src="/art/castor.svg" alt="" />
-      <img class="scene__almond" src="/art/almond.svg" alt="" />
-    </div>
+    </ol>
   </div>
 </section>
 
-<!-- ======================= INGREDIENTS ======================= -->
-<section class="section" id="ingredients">
-  <div class="wrap">
-    <h2 reveal [class.ta]="i18n.isTamil()">{{ i18n.t('ing.title') }}</h2>
-
-    <div class="panels">
-      <div class="panel panel--dark" reveal [revealDelay]="80">
-        <span class="panel__k">{{ i18n.t('ing.base') }}</span>
-        <div class="panel__items">
-          @for (b of baseOils; track b.key) {
-            <figure class="ing">
-              <img [src]="b.art" alt="" />
-              <figcaption>{{ i18n.t(b.key) }}</figcaption>
-            </figure>
-          }
-        </div>
-      </div>
-
-      <div class="panel panel--light" reveal [revealDelay]="160">
-        <span class="panel__k">{{ i18n.t('ing.infused') }}</span>
-        <div class="panel__items">
-          @for (i of infusions; track i.key) {
-            <figure class="ing ing--tall">
-              <img [src]="i.art" alt="" />
-              <figcaption>{{ i18n.t(i.key) }}</figcaption>
-            </figure>
-          }
-        </div>
-        <p class="panel__more small">{{ i18n.t('ing.more') }}</p>
-      </div>
+<section id="how-to-use" class="mist">
+  <div class="box sec stack">
+    <div class="use__head">
+      <h2 class="h2">{{ i18n.t('use.title') }}</h2>
+      <p>{{ i18n.t('use.note') }}</p>
     </div>
-  </div>
-</section>
-
-<!-- ======================= HOW TO USE ======================= -->
-<section class="section section--deep" id="how-to-use">
-  <div class="wrap split">
-    <div reveal>
-      <h2 [class.ta]="i18n.isTamil()">{{ i18n.t('use.title') }}</h2>
-      <p class="split__note">{{ i18n.t('use.note') }}</p>
-    </div>
-
-    <ol class="steps">
-      @for (n of steps; track n; let i = $index) {
-        <li reveal [revealDelay]="100 + i * 110">
-          <span class="steps__n">{{ n }}</span>
+    <ol class="use">
+      @for (n of steps; track n) {
+        <li>
+          <span class="serif" aria-hidden="true">{{ n }}</span>
           <div>
             <strong>{{ i18n.t('use.step' + n + '.title') }}</strong>
             <p>{{ i18n.t('use.step' + n + '.text') }}</p>
@@ -129,40 +125,23 @@
   </div>
 </section>
 
-<!-- ======================= FAQ ======================= -->
-<section class="section" id="faq">
-  <div class="wrap split">
-    <h2 reveal [class.ta]="i18n.isTamil()">{{ i18n.t('faq.title') }}</h2>
-
-    <div class="faq">
-      @for (f of faqs(); track f.q; let i = $index) {
-        <div class="faq__item" [class.is-open]="openFaq() === i" reveal [revealDelay]="60 + i * 80">
-          <button class="faq__q" (click)="toggleFaq(i)" [attr.aria-expanded]="openFaq() === i">
-            <span class="faq__mark" aria-hidden="true"></span>
-            <span>{{ f.q }}</span>
-          </button>
-          <div class="faq__a" [class.is-open]="openFaq() === i">
-            <p>{{ f.a }}</p>
-          </div>
-        </div>
-      }
-    </div>
-  </div>
-</section>
-
-<!-- ======================= TRACK ======================= -->
-<section class="section section--deep" id="track">
-  <div class="wrap split split--mid">
-    <h2 reveal [class.ta]="i18n.isTamil()">{{ i18n.t('track.title') }}</h2>
-
-    <div reveal [revealDelay]="100">
-      <label class="tracklabel" for="code">{{ i18n.t('track.label') }}</label>
-      <div class="trackrow">
-        <input id="code" class="input" [ngModel]="trackCode()" (ngModelChange)="trackCode.set($event)"
-               (keyup.enter)="track()" [placeholder]="i18n.t('track.placeholder')" />
-        <button class="btn btn--gold" (click)="track()">{{ i18n.t('track.button') }}</button>
+<section id="faq" class="box sec faq">
+  <h2 class="h2">{{ i18n.t('faq.title') }}</h2>
+  <div class="faq__list">
+    @for (f of faqs(); track $index) {
+      <div class="faq__item">
+        <button type="button" [attr.aria-expanded]="openFaq() === $index"
+                (click)="openFaq.set(openFaq() === $index ? null : $index)">
+          <span>{{ f.q }}</span>
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+            <path [attr.d]="openFaq() === $index ? 'M2 10H18' : 'M2 10H18M10 2V18'"
+                  stroke="currentColor" stroke-width="2.4" fill="none" />
+          </svg>
+        </button>
+        @if (openFaq() === $index) { <p>{{ f.a }}</p> }
       </div>
-      <p class="small tracknote">{{ i18n.t('track.note') }}</p>
-    </div>
+    }
   </div>
 </section>
+
+<app-track-panel id="track" (track)="track($event)" />

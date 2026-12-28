@@ -1,10 +1,13 @@
-import { Injectable, computed, effect, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { Product, Variant } from './models';
+import { VisitService } from './visit.service';
 
 export interface CartLine {
   variantId: number;
   slug: string;
   productName: string;
+  /** Absent on carts saved before this field existed. */
+  productNameTa?: string | null;
   sku: string;
   packSizeMl: number;
   unitPricePaise: number;
@@ -19,6 +22,7 @@ const STORAGE_KEY = 'pishon.cart.v1';
 
 @Injectable({ providedIn: 'root' })
 export class CartService {
+  private readonly visits = inject(VisitService);
   private readonly _lines = signal<CartLine[]>(this.restore());
 
   readonly lines = this._lines.asReadonly();
@@ -51,6 +55,7 @@ export class CartService {
     if (variant.sellableQty <= 0) {
       return;
     }
+    this.visits.record('CART');
     const existing = this._lines().find(l => l.variantId === variant.id);
 
     if (existing) {
@@ -62,6 +67,7 @@ export class CartService {
       variantId: variant.id,
       slug: product.slug,
       productName: product.name,
+      productNameTa: product.nameTa,
       sku: variant.sku,
       packSizeMl: variant.packSizeMl,
       unitPricePaise: variant.salePricePaise,

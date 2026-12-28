@@ -1,10 +1,14 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { CartService } from '../../core/cart.service';
-import { SettingsService } from '../../core/settings.service';
+import { bottleImage, bySize, herbs, moreHerbs, uploadedImages } from '../../core/catalog';
+import { I18nService } from '../../core/i18n.service';
 import { MoneyPipe } from '../../core/money.pipe';
 import { Product, Variant } from '../../core/models';
+import { SettingsService } from '../../core/settings.service';
+import { setting } from '../../core/settings-value';
 
 @Component({
   selector: 'app-product',
@@ -18,6 +22,7 @@ export class ProductPage implements OnInit {
   private readonly router = inject(Router);
   readonly cart = inject(CartService);
   readonly settings = inject(SettingsService);
+  readonly i18n = inject(I18nService);
 
   readonly product = signal<Product | null>(null);
   readonly selected = signal<Variant | null>(null);
@@ -26,6 +31,20 @@ export class ProductPage implements OnInit {
   readonly loading = signal(true);
   readonly notFound = signal(false);
   readonly added = signal(false);
+
+  readonly sizes = computed(() => bySize(this.product()));
+  readonly photos = computed(() => uploadedImages(this.product()));
+  readonly herbList = computed(() => herbs(this.product()?.ingredients, this.i18n.lang()));
+  readonly more = computed(() => moreHerbs(this.herbList()));
+  readonly licence = computed(() => setting(this.settings.settings()?.ayushLicenceNo));
+
+  readonly image = computed(() =>
+    this.photos()[this.activeImage()] ?? bottleImage(this.selected()?.packSizeMl ?? 1000));
+
+  readonly name = computed(() => this.i18n.pick(this.product()?.name, this.product()?.nameTa));
+  /** The name in the other language, shown beneath the heading. */
+  readonly otherName = computed(() =>
+    this.i18n.isTamil() ? this.product()?.name : this.product()?.nameTa);
 
   readonly lineTotal = computed(() => {
     const v = this.selected();
@@ -37,22 +56,25 @@ export class ProductPage implements OnInit {
     return Math.max(0, threshold - this.lineTotal());
   });
 
+  constructor() {
+    const title = inject(Title);
+    effect(() => {
+      if (this.name()) {
+        title.setTitle(`${this.name()} | Pishon`);
+      }
+    });
+  }
+
   ngOnInit(): void {
     const slug = this.route.snapshot.paramMap.get('slug')!;
     this.api.product(slug).subscribe({
       next: p => {
         this.product.set(p);
-        this.selected.set(p.variants[0] ?? null);
+        this.selected.set(bySize(p)[0] ?? null);
         this.loading.set(false);
       },
       error: () => { this.notFound.set(true); this.loading.set(false); },
     });
-  }
-
-  images(): string[] {
-    const p = this.product();
-    const urls = p?.images.map(i => i.url) ?? [];
-    return urls.length ? urls : ['/brand/product-placeholder.svg'];
   }
 
   selectVariant(v: Variant): void {

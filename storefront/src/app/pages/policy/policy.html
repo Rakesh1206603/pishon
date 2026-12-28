@@ -1,55 +1,78 @@
-<div class="wrap section">
-  <nav class="crumbs small muted">
-    <a routerLink="/">Home</a> <span>/</span> <span>{{ title() }}</span>
+<section class="green">
+  <div class="box band"><h1 class="h2">{{ i18n.t('page.' + kind()) }}</h1></div>
+</section>
+
+<section class="box inner layout">
+  <nav [attr.aria-label]="i18n.t('footer.help')">
+    @for (p of pages; track p) {
+      <a [routerLink]="'/' + p" [attr.aria-current]="kind() === p ? 'page' : null">{{ i18n.t('page.' + p) }}</a>
+    }
   </nav>
 
-  <h1>{{ title() }}</h1>
-
-  @if (settings.settings(); as s) {
-    <div class="doc">
+  <div class="content">
+    @if (settings.settings(); as s) {
       <!-- Contact is assembled from settings, not free text, so the phone and
            email a reviewer checks are always the live ones. -->
-      @if (isContact()) {
-        <h2>{{ s.brandName }}</h2>
-        <address>{{ s.businessAddress }}</address>
-
-        <dl>
-          @if (has(s.supportPhone)) {
-            <dt>Phone</dt><dd><a href="tel:{{ s.supportPhone }}">{{ s.supportPhone }}</a></dd>
-          }
-          @if (has(s.businessEmail)) {
-            <dt>Email</dt><dd><a href="mailto:{{ s.businessEmail }}">{{ s.businessEmail }}</a></dd>
-          }
-          @if (has(s.whatsappNumber)) {
-            <dt>WhatsApp</dt>
-            <dd><a [href]="'https://wa.me/91' + s.whatsappNumber" target="_blank" rel="noopener">
-              Chat with us</a></dd>
-          }
-          @if (has(s.ayushLicenceNo)) {
-            <dt>AYUSH Licence</dt><dd>{{ s.ayushLicenceNo }}</dd>
-          }
-          <dt>Udyam</dt><dd>{{ s.udyamNumber }}</dd>
-          @if (has(s.gstin)) { <dt>GSTIN</dt><dd>{{ s.gstin }}</dd> }
-        </dl>
-
-        @if (!has(s.supportPhone) || !has(s.businessEmail)) {
-          <div class="notice notice--warn">
-            Contact details are incomplete. Add a support phone and business email
-            in the admin dashboard before going live.
+      @if (kind() === 'contact') {
+        @if (value(s.whatsappNumber) || value(s.supportPhone)) {
+          <div class="reach">
+            @if (value(s.whatsappNumber); as wa) {
+              <a class="wa" [href]="whatsapp(wa)" target="_blank" rel="noopener">
+                <span>{{ i18n.t('contact.whatsapp') }}</span><strong>{{ wa }}</strong>
+              </a>
+            }
+            @if (value(s.supportPhone); as phone) {
+              <a class="call" [href]="'tel:' + phone">
+                <span>{{ i18n.t('contact.call') }}</span><strong>{{ phone }}</strong>
+              </a>
+            }
           </div>
         }
-      } @else if (paragraphs().length) {
-        @for (p of paragraphs(); track $index) { <p>{{ p }}</p> }
-      } @else {
-        <div class="notice notice--warn">
-          This page has not been written yet. The owner can add it in
-          <strong>Admin → Settings</strong>. It is required before going live.
+        <div class="rule">
+          <h2 class="serif">{{ i18n.t('contact.address') }}</h2>
+          <p>{{ s.brandName }}<br />{{ s.businessAddress }}</p>
         </div>
-      }
-    </div>
+        @if (value(s.businessEmail); as email) {
+          <div class="rule">
+            <h2 class="serif">{{ i18n.t('contact.email') }}</h2>
+            <p><a [href]="'mailto:' + email">{{ email }}</a></p>
+          </div>
+        }
+        @if (value(s.ayushLicenceNo) || value(s.udyamNumber) || value(s.gstin)) {
+          <div class="rule">
+            <h2 class="serif">{{ i18n.t('contact.registration') }}</h2>
+            @if (value(s.ayushLicenceNo); as v) { <p>{{ i18n.t('reg.ayush') }} {{ v }}</p> }
+            @if (value(s.udyamNumber); as v) { <p>{{ i18n.t('reg.udyam') }} {{ v }}</p> }
+            @if (value(s.gstin); as v) { <p>{{ i18n.t('reg.gstin') }} {{ v }}</p> }
+          </div>
+        }
+      } @else {
+        @if (kind() === 'shipping') {
+          <div class="rule">
+            <h2 class="serif">{{ i18n.t('ship.cost') }}</h2>
+            <p>{{ i18n.t('faq.a2', { flat: (s.flatShippingPaise | money), free: (s.freeShippingAbovePaise | money) }) }}</p>
+          </div>
+          <div class="rule">
+            <h2 class="serif">{{ i18n.t('ship.dispatch') }}</h2>
+            <p>{{ i18n.t('ship.dispatchText') }}</p>
+          </div>
+        }
 
-    <p class="back">
-      <a class="btn btn--ghost" routerLink="/">Back to shop</a>
-    </p>
-  }
-</div>
+        @if (paragraphs().length) {
+          <div class="rule">
+            <h2 class="serif">{{ i18n.t('policy.' + kind()) }}</h2>
+            @for (p of paragraphs(); track $index) { <p class="para">{{ p }}</p> }
+          </div>
+        } @else {
+          @if (kind() !== 'shipping') {
+            <div class="rule">
+              <p>{{ i18n.t('policy.ask') }}</p>
+              <a class="lnk" routerLink="/contact">{{ i18n.t('page.contact') }}</a>
+            </div>
+          }
+          @if (auth.isLoggedIn()) { <p class="owner">{{ i18n.t('admin.unwritten') }}</p> }
+        }
+      }
+    }
+  </div>
+</section>

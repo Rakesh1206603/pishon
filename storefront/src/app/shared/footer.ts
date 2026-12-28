@@ -1,119 +1,102 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../core/auth.service';
 import { I18nService } from '../core/i18n.service';
 import { SettingsService } from '../core/settings.service';
+import { setting, whatsappLink } from '../core/settings-value';
 
-const PLACEHOLDER = 'NOT_SET';
+export const HELP_PAGES = ['contact', 'shipping', 'returns', 'about', 'privacy', 'terms'];
 
 @Component({
   selector: 'app-footer',
   imports: [RouterLink],
   template: `
     @if (s.settings(); as st) {
-      <footer class="ft">
-        <div class="wrap ft__top">
-          <a routerLink="/" class="ft__mark">{{ wordmark() }}</a>
-          <span class="ft__tag">{{ i18n.t('footer.tagline') }}</span>
-        </div>
+      <footer class="green">
+        <div class="box ft">
+          <div class="ft__cols">
+            <div class="ft__brand">
+              <a routerLink="/" class="mark serif">{{ wordmark() }}</a>
+              <p>{{ i18n.t('footer.tagline') }}</p>
+            </div>
 
-        <div class="wrap ft__grid small">
-          <div>
-            <h4>{{ i18n.t('footer.contact') }}</h4>
-            @if (has(st.supportPhone)) {
-              <a href="tel:{{ st.supportPhone }}">{{ st.supportPhone }}</a>
-            } @else { <span class="dim">{{ i18n.t('footer.phoneNotSet') }}</span> }
-            @if (has(st.businessEmail)) {
-              <a href="mailto:{{ st.businessEmail }}">{{ st.businessEmail }}</a>
+            @if (value(st.supportPhone) || value(st.whatsappNumber) || value(st.businessEmail)) {
+            <div class="ft__contact">
+              <strong>{{ i18n.t('footer.contact') }}</strong>
+              @if (value(st.supportPhone); as phone) { <a [href]="'tel:' + phone">{{ phone }}</a> }
+              @if (value(st.whatsappNumber); as wa) {
+                <a [href]="whatsapp(wa)" target="_blank" rel="noopener">WhatsApp</a>
+              }
+              @if (value(st.businessEmail); as email) { <a [href]="'mailto:' + email">{{ email }}</a> }
+            </div>
+
             }
-            @if (has(st.whatsappNumber)) {
-              <a class="wa" [href]="'https://wa.me/91' + st.whatsappNumber"
-                 target="_blank" rel="noopener">WhatsApp</a>
-            }
-          </div>
 
-          <div>
-            <h4>{{ i18n.t('footer.shop') }}</h4>
-            <a routerLink="/cart">{{ i18n.t('footer.yourCart') }}</a>
-            <a routerLink="/track">{{ i18n.t('footer.trackOrder') }}</a>
-            <a routerLink="/" fragment="faq">{{ i18n.t('nav.faq') }}</a>
-            <a routerLink="/about">About us</a>
-          </div>
+            <div class="ft__help">
+              <strong>{{ i18n.t('footer.help') }}</strong>
+              <div>
+                @for (p of pages; track p) { <a [routerLink]="'/' + p">{{ i18n.t('page.' + p) }}</a> }
+              </div>
+            </div>
 
-          <div>
-            <h4>Policies</h4>
-            <a routerLink="/contact">Contact us</a>
-            <a routerLink="/shipping">Shipping policy</a>
-            <a routerLink="/returns">Returns &amp; refunds</a>
-            <a routerLink="/privacy">Privacy policy</a>
-            <a routerLink="/terms">Terms &amp; conditions</a>
-          </div>
-
-          <div>
-            <h4>{{ i18n.t('footer.registered') }}</h4>
-            <!-- Both numbers must be visible for payment gateway review. -->
-            @if (has(st.ayushLicenceNo)) {
-              <span>AYUSH Licence {{ st.ayushLicenceNo }}</span>
-            } @else { <span class="warn">{{ i18n.t('footer.licenceNotSet') }}</span> }
-            <span>Udyam {{ st.udyamNumber }}</span>
-            <span class="dim">{{ st.businessAddress }}</span>
-          </div>
-        </div>
-
-        @if (!st.readyToGoLive) {
-          <div class="wrap">
-            <!-- Visible only while setup is incomplete. -->
-            <div class="setup small">
-              <strong>Setup incomplete.</strong>
-              Fill these in before going live: {{ st.missingSettings.join(', ') }}.
+            <div class="ft__reg">
+              <strong>{{ i18n.t('footer.registered') }}</strong>
+              <!-- Both numbers must be visible for payment gateway review. -->
+              <p>
+                @if (value(st.ayushLicenceNo); as v) { <span>{{ i18n.t('reg.ayush') }} {{ v }}</span> }
+                @if (value(st.udyamNumber); as v) { <span>{{ i18n.t('reg.udyam') }} {{ v }}</span> }
+                @if (value(st.gstin); as v) { <span>{{ i18n.t('reg.gstin') }} {{ v }}</span> }
+              </p>
+              <p>{{ st.businessAddress }}</p>
             </div>
           </div>
-        }
 
-        <div class="wrap ft__legal small">
-          <span>&copy; {{ year }} {{ st.brandName }}</span>
-          <span>{{ i18n.t('footer.externalUse') }}</span>
+          @if (auth.isLoggedIn() && !st.readyToGoLive) {
+            <p class="setup">{{ i18n.t('admin.setup', { list: st.missingSettings.join(', ') }) }}</p>
+          }
+
+          <div class="ft__legal">
+            <span>&copy; {{ year }} {{ st.brandName }}</span>
+            <span>{{ i18n.t('footer.externalUse') }}</span>
+          </div>
         </div>
       </footer>
     }
   `,
   styles: [`
-    .ft { background: var(--green-900); color: var(--cream-100); padding: 3rem 0 1.4rem; }
-    .ft__top { display: flex; align-items: baseline; justify-content: space-between;
-               gap: 1.5rem; flex-wrap: wrap; padding-bottom: 1.6rem;
-               border-bottom: 1px solid rgba(241,245,235,.16); }
-    .ft__mark { font-family: var(--font-head); font-weight: 800; font-size: 2rem;
-                color: var(--cream-50); letter-spacing: -.035em; text-decoration: none; }
-    .ft__tag { color: rgba(241,245,235,.72); font-size: .9rem; }
-
-    .ft__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-                gap: 1.8rem; padding: 1.8rem 0; }
-    .ft h4 { color: var(--amber-500); font-size: .72rem; letter-spacing: .14em;
-             text-transform: uppercase; margin-bottom: .8rem; }
-    .ft a, .ft span { display: block; color: rgba(241,245,235,.85); margin-bottom: .4rem; }
-    .ft a:hover { color: var(--amber-400); }
-    .wa { color: var(--amber-500) !important; font-weight: 600; }
-    .dim { color: rgba(241,245,235,.5) !important; }
-    .warn { color: var(--amber-400) !important; }
-
-    .setup { background: rgba(233,168,37,.14); border-left: 3px solid var(--amber-500);
-             padding: .8rem 1rem; border-radius: 0 6px 6px 0; margin-bottom: 1.4rem;
-             color: var(--gold-300); }
-    .setup strong { color: var(--amber-400); }
-
-    .ft__legal { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
-                 border-top: 1px solid rgba(241,245,235,.16); padding-top: 1.2rem; }
-    .ft__legal span { color: rgba(241,245,235,.55); margin: 0; }
+    .ft { display: flex; flex-direction: column; gap: 52px; padding-block: 72px 32px; }
+    .ft__cols { display: flex; flex-wrap: wrap; gap: 36px 64px; }
+    .ft__brand { flex: 2 1 300px; }
+    .mark { font-size: 64px; line-height: 1; letter-spacing: -.02em; text-decoration: none; }
+    .ft__brand p { margin-top: 14px; max-width: 340px; }
+    strong { color: var(--pale-gold); }
+    .ft__contact { flex: 1 1 150px; display: flex; flex-direction: column; align-items: flex-start; }
+    .ft__contact a { min-height: 44px; display: flex; align-items: center; overflow-wrap: anywhere; }
+    .ft__help { flex: 1 1 180px; }
+    .ft__help div { display: grid; justify-items: start; column-gap: 16px; }
+    .ft__help a { min-height: 44px; display: flex; align-items: center; text-decoration: none; }
+    .ft__help a:hover { text-decoration: underline; }
+    .ft__reg { flex: 1 1 270px; }
+    .ft__reg p { margin-top: 10px; }
+    .ft__reg span { display: block; }
+    .setup { border: 2px dashed var(--pale-gold); border-radius: 4px; padding: 12px 16px; }
+    .ft__legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px;
+                 border-top: 1px solid #4FA277; padding-top: 20px; font-size: 17px; }
+    @media (max-width: 859px) {
+      .ft__help { flex-basis: 100%; }
+      .ft__help div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
   `],
 })
 export class FooterComponent {
   readonly s = inject(SettingsService);
   readonly i18n = inject(I18nService);
+  readonly auth = inject(AuthService);
   readonly year = new Date().getFullYear();
+  readonly pages = HELP_PAGES;
+  readonly value = setting;
+  readonly whatsapp = whatsappLink;
 
   readonly wordmark = computed(() =>
     (this.s.settings()?.brandName ?? 'Pishon').trim().split(/\s+/)[0].toLowerCase());
-
-  has(value: string | null | undefined): boolean {
-    return !!value && value !== PLACEHOLDER;
-  }
 }

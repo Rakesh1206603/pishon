@@ -130,6 +130,12 @@ export const routes: Routes = [
         title: 'Reports | Pishon admin',
       },
       {
+        path: 'visitors',
+        loadComponent: () => import('./pages/admin/visitors').then(m => m.AdminVisitorsPage),
+        canActivate: [ownerGuard],
+        title: 'Visitors | Pishon admin',
+      },
+      {
         path: 'settings',
         loadComponent: () => import('./pages/admin/settings').then(m => m.AdminSettingsPage),
         canActivate: [ownerGuard],

@@ -13,6 +13,17 @@ export interface OrderPage {
   rows: OrderRow[]; page: number; size: number; totalElements: number; totalPages: number;
 }
 
+export type VisitStep = 'VISIT' | 'PRODUCT' | 'CART' | 'CHECKOUT' | 'REVIEW' | 'ORDER';
+
+export interface VisitSummary {
+  days: number;
+  visitorsToday: number;
+  visitors: number;
+  steps: { step: VisitStep; visitors: number }[];
+  daily: { date: string; visitors: number }[];
+  journeys: { visitor: string; firstSeen: string; lastSeen: string; steps: VisitStep[] }[];
+}
+
 export interface AddressView {
   fullName: string; mobile: string; altMobile: string | null; email: string | null;
   houseNo: string; building: string | null; street: string; area: string;
@@ -264,6 +275,10 @@ export class AdminApiService {
   /** CSV is fetched as a blob so the browser saves it with the server's filename. */
   downloadCsv(name: 'orders' | 'inventory' | 'products'): Observable<Blob> {
     return this.http.get(`${this.base}/reports/${name}.csv`, { responseType: 'blob' });
+  }
+
+  visits(days = 30): Observable<VisitSummary> {
+    return this.http.get<VisitSummary>(`${this.base}/visits`, { params: { days } });
   }
 
   notifications(): Observable<{ rows: NotificationRow[]; unread: number }> {

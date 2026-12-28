@@ -1,0 +1,82 @@
+<h1 class="pagetitle">Visitors</h1>
+
+<div class="seg block">
+  @for (r of ranges; track r) {
+    <button type="button" [class.is-on]="days() === r" (click)="load(r)">
+      {{ r === 1 ? 'Today' : r + ' days' }}
+    </button>
+  }
+</div>
+
+@if (loading()) {
+  <div class="skeleton" style="height:260px"></div>
+} @else if (failed()) {
+  <div class="notice notice--err">Could not load visitor data.</div>
+} @else if (data(); as d) {
+
+  <div class="tiles">
+    <div class="tile tile--hero">
+      <span class="tile__k">Visitors today</span>
+      <strong class="tile__v">{{ d.visitorsToday }}</strong>
+    </div>
+    <div class="tile">
+      <span class="tile__k">{{ d.days === 1 ? 'Visitors, today' : 'Visitors, ' + d.days + ' days' }}</span>
+      <strong class="tile__v">{{ d.visitors }}</strong>
+      <span class="tile__s">each browser counted once</span>
+    </div>
+  </div>
+
+  <section class="card block">
+    <div class="card__body">
+      <h2>Customer journey</h2>
+      <table class="tbl small">
+        <thead><tr><th>Step</th><th class="num">Visitors</th><th class="num">Of all visitors</th></tr></thead>
+        <tbody>
+          @for (s of d.steps; track s.step) {
+            <tr><td>{{ labels[s.step] }}</td><td class="num">{{ s.visitors }}</td>
+                <td class="num">{{ percent(s.visitors, d.visitors) }}%</td></tr>
+          }
+        </tbody>
+      </table>
+      <p class="small muted">A step can be skipped: “Buy now” goes straight to checkout.</p>
+    </div>
+  </section>
+
+  <div class="cols">
+    <section class="card">
+      <div class="card__body">
+        <h2>Recent visitors</h2>
+        @if (!d.journeys.length) {
+          <p class="small muted">No visitors in this period yet.</p>
+        } @else {
+          <table class="tbl small">
+            <thead><tr><th>Last seen</th><th>Journey</th></tr></thead>
+            <tbody>
+              @for (j of d.journeys; track j.visitor) {
+                <tr><td>{{ j.lastSeen | date: 'd MMM, h:mm a' }}</td><td>{{ path(j.steps) }}</td></tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card__body">
+        <h2>Visitors by day</h2>
+        @if (!d.daily.length) {
+          <p class="small muted">No visitors in this period yet.</p>
+        } @else {
+          <table class="tbl small">
+            <thead><tr><th>Date</th><th class="num">Visitors</th></tr></thead>
+            <tbody>
+              @for (p of d.daily; track p.date) {
+                <tr><td>{{ p.date | date: 'd MMM y' }}</td><td class="num">{{ p.visitors }}</td></tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+    </section>
+  </div>
+}
