@@ -2,12 +2,15 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { CartService } from '../../core/cart.service';
-import { bySize, herbs, moreHerbs } from '../../core/catalog';
+import {
+  FALLBACK_FREE_SHIPPING_ABOVE_PAISE, FALLBACK_PRODUCT, FALLBACK_WHATSAPP_NUMBER,
+  bySize, defaultVariant, herbs, moreHerbs,
+} from '../../core/catalog';
 import { I18nService } from '../../core/i18n.service';
 import { MoneyPipe } from '../../core/money.pipe';
 import { Product, Variant } from '../../core/models';
 import { SettingsService } from '../../core/settings.service';
-import { setting } from '../../core/settings-value';
+import { setting, whatsappLink } from '../../core/settings-value';
 import { TrackPanelComponent } from '../../shared/track-panel';
 
 @Component({
@@ -24,23 +27,36 @@ export class HomePage implements OnInit {
   readonly settings = inject(SettingsService);
   readonly i18n = inject(I18nService);
 
-  readonly product = signal<Product | null>(null);
-  readonly loading = signal(true);
+  /**
+   * Starts as the instant-render fallback so size, price and the buy buttons
+   * are on screen immediately; replaced by live API data when it arrives.
+   * Nothing can be added to the cart until `confirmed` is true.
+   */
+  readonly product = signal<Product | null>(FALLBACK_PRODUCT);
+  readonly confirmed = signal(false);
   readonly failed = signal(false);
   readonly qty = signal(1);
   readonly added = signal(false);
   readonly openFaq = signal<number | null>(0);
-  private readonly chosenId = signal<number | null>(null);
+  private readonly chosenSizeMl = signal(500);
+  /** A buy/add click made while waiting for the API, run once it confirms. */
+  private readonly pending = signal<'add' | 'buy' | null>(null);
 
   readonly sizes = computed(() => bySize(this.product()));
   readonly variant = computed(() =>
-    this.sizes().find(v => v.id === this.chosenId()) ?? this.sizes()[0] ?? null);
+    this.sizes().find(v => v.packSizeMl === this.chosenSizeMl())
+      ?? defaultVariant(this.product()));
 
   readonly shipsFree = computed(() => {
-    const threshold = this.settings.settings()?.freeShippingAbovePaise;
+    const threshold = this.settings.settings()?.freeShippingAbovePaise
+      ?? FALLBACK_FREE_SHIPPING_ABOVE_PAISE;
     const v = this.variant();
-    return threshold != null && !!v && v.salePricePaise * this.qty() >= threshold;
+    return !!v && v.salePricePaise * this.qty() >= threshold;
   });
+
+  readonly whatsapp = computed(() =>
+    whatsappLink(setting(this.settings.settings()?.whatsappNumber)
+      || FALLBACK_WHATSAPP_NUMBER));
 
   private readonly herbList = computed(() => herbs(this.product()?.ingredients, this.i18n.lang()));
   readonly oils = computed(() => this.herbList().filter(h => h.isOil));
@@ -71,19 +87,42 @@ export class HomePage implements OnInit {
   });
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  /** Fetches live price/stock in the background; also the retry action. */
+  load(): void {
+    this.failed.set(false);
     this.api.products().subscribe({
       next: list => {
-        this.product.set(list[0] ?? null);
-        this.cart.reconcileStock(list);
-        this.loading.set(false);
+        const live = list[0] ?? null;
+        if (live) {
+          this.product.set(live);
+          this.cart.reconcileStock(list);
+          this.confirmed.set(true);
+          const v = this.variant();
+          if (v) {
+            this.qty.set(Math.max(1, Math.min(this.qty(), Math.max(v.sellableQty, 1))));
+          }
+          const pending = this.pending();
+          this.pending.set(null);
+          if (pending === 'buy') {
+            this.buyNow();
+          } else if (pending === 'add') {
+            this.addToCart();
+          }
+        } else {
+          this.failed.set(true);
+          this.pending.set(null);
+        }
       },
-      error: () => { this.failed.set(true); this.loading.set(false); },
+      error: () => { this.failed.set(true); this.pending.set(null); },
     });
   }
 
   select(v: Variant): void {
-    this.chosenId.set(v.id);
-    this.qty.set(Math.max(1, Math.min(this.qty(), v.sellableQty)));
+    this.chosenSizeMl.set(v.packSizeMl);
+    this.qty.set(Math.max(1, Math.min(this.qty(), Math.max(v.sellableQty, 1))));
     this.added.set(false);
   }
 
@@ -93,6 +132,14 @@ export class HomePage implements OnInit {
   }
 
   addToCart(): void {
+    if (!this.confirmed()) {
+      // Never order against fallback data: queue the click and (re)try the API.
+      this.pending.set('add');
+      if (this.failed()) {
+        this.load();
+      }
+      return;
+    }
     const p = this.product();
     const v = this.variant();
     if (!p || !v || v.sellableQty <= 0) {
@@ -104,6 +151,17 @@ export class HomePage implements OnInit {
   }
 
   buyNow(): void {
+    if (!this.confirmed()) {
+      this.pending.set('buy');
+      if (this.failed()) {
+        this.load();
+      }
+      return;
+    }
+    const v = this.variant();
+    if (!v || v.sellableQty <= 0) {
+      return;
+    }
     this.addToCart();
     this.router.navigate(['/checkout']);
   }

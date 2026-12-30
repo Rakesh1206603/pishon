@@ -73,6 +73,9 @@ export class CheckoutPage implements OnInit {
 
   readonly step = signal<'details' | 'review'>('details');
   readonly submitting = signal(false);
+  /** True only once live price/stock have been rechecked for this cart. */
+  readonly verified = signal(false);
+  readonly verifyFailed = signal(false);
   readonly serverError = signal<string | null>(null);
   readonly fieldErrors = signal<Record<string, string>>({});
   readonly payMethod = signal<PaymentMethod>('COD');
@@ -121,10 +124,32 @@ export class CheckoutPage implements OnInit {
       this.router.navigate(['/cart']);
       return;
     }
+    this.verifyCart();
     const s = this.settings.settings();
     if (s && !s.codEnabled) {
       this.payMethod.set(s.upiManualEnabled ? 'UPI_MANUAL' : 'CASHFREE');
     }
+  }
+
+  /**
+   * Rechecks the cart against live prices and stock before an order can be
+   * placed. The server also prices the order itself; this stops the customer
+   * confirming a total that no longer matches what they will be charged.
+   */
+  verifyCart(): void {
+    this.verifyFailed.set(false);
+    this.api.products().subscribe({
+      next: list => {
+        this.cart.reconcileStock(list);
+        if (this.cart.isEmpty()) {
+          this.serverError.set('Not enough stock for your order. Please check your cart.');
+          this.router.navigate(['/cart']);
+          return;
+        }
+        this.verified.set(true);
+      },
+      error: () => this.verifyFailed.set(true),
+    });
   }
 
   invalid(name: string): boolean {
@@ -174,7 +199,7 @@ export class CheckoutPage implements OnInit {
   }
 
   placeOrder(): void {
-    if (this.submitting()) {
+    if (this.submitting() || !this.verified()) {
       return;
     }
     this.submitting.set(true);

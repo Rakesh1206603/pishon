@@ -1,11 +1,11 @@
-@if (loading()) {
-  <div class="box sec state"><p>{{ i18n.t('buy.loading') }}</p></div>
-} @else if (notFound()) {
+@if (notFound()) {
   <div class="box sec state">
     <h1 class="h2">{{ i18n.t('pdp.notFound') }}</h1>
     <p>{{ i18n.t('pdp.notFoundText') }}</p>
     <a class="bx bx-gold" routerLink="/">{{ i18n.t('pdp.back') }}</a>
   </div>
+} @else if (!product()) {
+  <div class="box sec state"><p>{{ i18n.t('buy.loading') }}</p></div>
 } @else if (product(); as p) {
   <section class="top">
     <div class="pic">
@@ -58,18 +58,28 @@
             <button type="button" (click)="changeQty(1)" [disabled]="qty() >= v.sellableQty"
                     [attr.aria-label]="i18n.t('buy.more')">+</button>
           </div>
-          <button type="button" class="bx bx-outline" [disabled]="v.sellableQty <= 0" (click)="addToCart()">
+          <button type="button" class="bx bx-outline"
+                  [disabled]="confirmed() && v.sellableQty <= 0" (click)="addToCart()">
             <span aria-live="polite">{{ i18n.t(added() ? 'buy.added' : 'buy.add') }}</span>
           </button>
-          <button type="button" class="bx bx-gold" [disabled]="v.sellableQty <= 0" (click)="buyNow()">
+          <button type="button" class="bx bx-gold"
+                  [disabled]="confirmed() && v.sellableQty <= 0" (click)="buyNow()">
             {{ i18n.t('buy.now') }}
           </button>
         </div>
 
         <div class="stock">
           <p>
-            <strong>
-              @if (v.sellableQty <= 0) {
+            <strong aria-live="polite">
+              @if (!confirmed() && !failed()) {
+                {{ i18n.t('buy.confirming') }}
+              } @else if (failed()) {
+                <span class="error" role="alert">{{ i18n.t('buy.confirmFailed') }}</span>
+                <button type="button" class="lnk" (click)="load()">{{ i18n.t('buy.retry') }}</button>
+                <a class="lnk" [href]="whatsapp()" target="_blank" rel="noopener">
+                  {{ i18n.t('buy.whatsappOrder') }}
+                </a>
+              } @else if (v.sellableQty <= 0) {
                 {{ i18n.t('buy.outOfStock') }}
               } @else {
                 {{ v.lowStock ? i18n.t('buy.onlyLeft', { n: v.sellableQty }) : i18n.t('buy.inStock') }}

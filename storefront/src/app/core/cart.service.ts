@@ -96,21 +96,30 @@ export class CartService {
     this._lines.set([]);
   }
 
-  /** Refreshes cached stock limits after a fresh product fetch. */
+  /**
+   * Refreshes cached prices and stock limits after a fresh product fetch, so
+   * a cart saved earlier can never check out at a stale price or quantity.
+   */
   reconcileStock(products: Product[]): void {
-    const stockByVariant = new Map<number, number>();
+    const liveByVariant = new Map<number, Variant>();
     for (const p of products) {
       for (const v of p.variants) {
-        stockByVariant.set(v.id, v.sellableQty);
+        liveByVariant.set(v.id, v);
       }
     }
     this._lines.update(lines => lines
       .map(l => {
-        const available = stockByVariant.get(l.variantId);
-        if (available === undefined) {
+        const live = liveByVariant.get(l.variantId);
+        if (!live) {
           return { ...l, quantity: 0, maxQty: 0 };
         }
-        return { ...l, maxQty: available, quantity: Math.min(l.quantity, available) };
+        return {
+          ...l,
+          unitPricePaise: live.salePricePaise,
+          mrpPaise: live.mrpPaise,
+          maxQty: live.sellableQty,
+          quantity: Math.min(l.quantity, live.sellableQty),
+        };
       })
       .filter(l => l.quantity > 0));
   }

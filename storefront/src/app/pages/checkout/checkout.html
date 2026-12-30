@@ -9,6 +9,12 @@
   @if (serverError(); as e) {
     <p class="alert error top" role="alert">{{ i18n.server(e) }}</p>
   }
+  @if (verifyFailed()) {
+    <p class="alert error top" role="alert">
+      {{ i18n.t('co.confirmFailed') }}
+      <button type="button" class="lnk" (click)="verifyCart()">{{ i18n.t('buy.retry') }}</button>
+    </p>
+  }
 
   <div class="cols">
     @if (step() === 'details') {
@@ -86,8 +92,11 @@
           }
         </div>
 
-        <button type="button" class="bx bx-gold" (click)="placeOrder()" [disabled]="submitting()">
-          {{ submitting() ? i18n.t('co.placing') : i18n.t('co.place', { total: (totalPaise() | money) }) }}
+        <button type="button" class="bx bx-gold" (click)="placeOrder()"
+                [disabled]="submitting() || !verified()">
+          {{ submitting() ? i18n.t('co.placing')
+             : !verified() ? i18n.t('co.confirming')
+             : i18n.t('co.place', { total: (totalPaise() | money) }) }}
         </button>
         <p class="fine">{{ i18n.t('co.terms') }}</p>
       </div>

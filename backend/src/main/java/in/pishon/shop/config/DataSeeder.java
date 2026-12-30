@@ -27,6 +27,7 @@ public class DataSeeder {
     CommandLineRunner seedProducts(ProductRepository products, PishonProperties pishon) {
         return args -> {
             if (products.count() > 0) {
+                correctSeededPrices(products);
                 return;
             }
 
@@ -89,11 +90,10 @@ public class DataSeeder {
             oil.addImage(new ProductImage("/art/bottle.svg",
                     "Pishon Herbal Hair Oil", 0, true));
 
-            // 500 ml: MRP Rs 850, offered at Rs 750.
-            oil.addVariant(new ProductVariant("PSH-HHO-500", 500, 85000, 75000, 25, 620));
-            // 1 litre at Rs 1500. No separate MRP given, so no discount is shown
-            // until the owner sets one in Admin -> Products.
-            oil.addVariant(new ProductVariant("PSH-HHO-1000", 1000, 150000, 150000, 15, 1180));
+            // 500 ml: MRP Rs 850, offered at Rs 749 (owner-confirmed price).
+            oil.addVariant(new ProductVariant("PSH-HHO-500", 500, 85000, 74900, 25, 620));
+            // 1 litre: MRP Rs 1500, offered at Rs 1399 (owner-confirmed price).
+            oil.addVariant(new ProductVariant("PSH-HHO-1000", 1000, 150000, 139900, 15, 1180));
 
             oil.setFeatured(true);
             // Left unreviewed on purpose: the owner signs off the copy in admin,
@@ -103,8 +103,35 @@ public class DataSeeder {
             oil.setPublished(true);
 
             products.save(oil);
-            log.info("Seeded {} product(s): 500 ml at Rs 750, 1 L at Rs 1500", products.count());
+            log.info("Seeded {} product(s): 500 ml at Rs 749, 1 L at Rs 1399", products.count());
         };
+    }
+
+    /**
+     * One-off correction for databases seeded before the owner confirmed the
+     * selling prices (500 ml Rs 749, 1 L Rs 1399). Only the exact old seeded
+     * values are touched, so any later price set in Admin is left alone —
+     * unless it is set back to exactly Rs 750 / Rs 1500, in which case this
+     * method should be removed.
+     */
+    private static void correctSeededPrices(ProductRepository products) {
+        products.findBySlug("pishon-herbal-hair-oil").ifPresent(oil -> {
+            boolean changed = false;
+            for (ProductVariant v : oil.getVariants()) {
+                if ("PSH-HHO-500".equals(v.getSku()) && v.getSalePricePaise() == 75000) {
+                    v.setSalePricePaise(74900);
+                    changed = true;
+                }
+                if ("PSH-HHO-1000".equals(v.getSku()) && v.getSalePricePaise() == 150000) {
+                    v.setSalePricePaise(139900);
+                    changed = true;
+                }
+            }
+            if (changed) {
+                products.save(oil);
+                log.info("Corrected seeded prices to 500 ml Rs 749, 1 L Rs 1399");
+            }
+        });
     }
 
     private static void addIngredient(Product p, String sanskrit, String english) {
